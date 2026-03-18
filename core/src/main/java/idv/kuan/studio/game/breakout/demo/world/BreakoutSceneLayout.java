@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import idv.kuan.studio.game.breakout.demo.config.AppConfig;
+import idv.kuan.studio.game.breakout.demo.config.GameBalanceConfig;
 
 /**
  * 負責依照設定值計算遊戲世界中的版面尺寸與初始位置。
@@ -52,6 +53,13 @@ public final class BreakoutSceneLayout {
     }
 
     /**
+     * 取得初始橫桿寬度。
+     */
+    public float getBasePaddleWidth() {
+        return paddleWidth;
+    }
+
+    /**
      * 取得白球直徑。
      */
     public float getBallDiameter() {
@@ -69,7 +77,7 @@ public final class BreakoutSceneLayout {
         float startX = wallThickness + AppConfig.BRICK_SIDE_MARGIN;
         float startY = worldHeight - AppConfig.BRICK_TOP_MARGIN - AppConfig.BRICK_HEIGHT;
 
-        for (int row = 0; row < AppConfig.BRICK_ROWS; row++) {
+        for (int row = 0; row < GameBalanceConfig.BRICK_ROWS; row++) {
             for (int column = 0; column < AppConfig.BRICK_COLUMNS; column++) {
                 float x = startX + column * (brickWidth + AppConfig.BRICK_GAP);
                 float y = startY - row * (AppConfig.BRICK_HEIGHT + AppConfig.BRICK_GAP);

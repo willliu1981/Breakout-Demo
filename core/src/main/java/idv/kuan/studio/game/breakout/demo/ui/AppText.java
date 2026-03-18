@@ -7,10 +7,12 @@ public final class AppText {
     public static final String TITLE_BREAKOUT = "Breakout Demo";
     public static final String LOBBY_TITLE = "Breakout 大廳";
     public static final String LOBBY_START = "按空白鍵開始";
-    public static final String LOBBY_GUIDE = "方向鍵控制橫桿，清空所有磚塊即勝利";
+    public static final String LOBBY_GUIDE = "方向鍵控制橫桿，接道具強化並清空所有磚塊";
     public static final String HUD_SCORE = "分數 ";
     public static final String HUD_BALL = "白球 ";
     public static final String HUD_TIME = "時間 ";
+    public static final String HUD_DAMAGE = "攻擊 ";
+    public static final String HUD_PADDLE = "橫桿 ";
     public static final String HUD_LAUNCH = "按空白鍵發射";
     public static final String GAME_OVER = "遊戲結束";
     public static final String RESULT_VICTORY = "勝利";
@@ -33,6 +35,8 @@ public final class AppText {
                 HUD_SCORE,
                 HUD_BALL,
                 HUD_TIME,
+                HUD_DAMAGE,
+                HUD_PADDLE,
                 HUD_LAUNCH,
                 GAME_OVER,
                 RESULT_VICTORY,

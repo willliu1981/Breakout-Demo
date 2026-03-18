@@ -9,11 +9,13 @@ import com.badlogic.gdx.audio.Sound;
 public final class BreakoutAudio {
     private static final String BOUNCE_SOUND_PATH = "audio/bounce.wav";
     private static final String MISS_SOUND_PATH = "audio/miss.wav";
+    private static final String PICKUP_SOUND_PATH = "audio/pickup.wav";
     private static final String VICTORY_SOUND_PATH = "audio/victory.wav";
     private static final String DEFEAT_SOUND_PATH = "audio/defeat.wav";
 
     private final Sound bounceSound;
     private final Sound missSound;
+    private final Sound pickupSound;
     private final Sound victorySound;
     private final Sound defeatSound;
 
@@ -23,6 +25,7 @@ public final class BreakoutAudio {
     public BreakoutAudio() {
         bounceSound = Gdx.audio.newSound(Gdx.files.internal(BOUNCE_SOUND_PATH));
         missSound = Gdx.audio.newSound(Gdx.files.internal(MISS_SOUND_PATH));
+        pickupSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_SOUND_PATH));
         victorySound = Gdx.audio.newSound(Gdx.files.internal(VICTORY_SOUND_PATH));
         defeatSound = Gdx.audio.newSound(Gdx.files.internal(DEFEAT_SOUND_PATH));
     }
@@ -39,6 +42,13 @@ public final class BreakoutAudio {
      */
     public void playMiss() {
         missSound.play(0.7f);
+    }
+
+    /**
+     * 播放吃到道具時的音效。
+     */
+    public void playPickup() {
+        pickupSound.play(0.75f);
     }
 
     /**
@@ -61,6 +71,7 @@ public final class BreakoutAudio {
     public void dispose() {
         bounceSound.dispose();
         missSound.dispose();
+        pickupSound.dispose();
         victorySound.dispose();
         defeatSound.dispose();
     }

@@ -10,11 +10,13 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import idv.kuan.studio.game.breakout.demo.Main;
 import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
+import idv.kuan.studio.game.breakout.demo.model.FallingItem;
 import idv.kuan.studio.game.breakout.demo.model.GameResult;
 import idv.kuan.studio.game.breakout.demo.ui.AppText;
 import idv.kuan.studio.game.breakout.demo.ui.FontSupport;
@@ -92,7 +94,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 播放這一幀累積的碰撞、落球與結算音效。
+     * 播放這一幀累積的碰撞、落球、吃道具與結算音效。
      */
     private void playPendingSounds() {
         if (world.consumeBounceEvent()) {
@@ -100,6 +102,9 @@ public final class FirstScreen implements Screen {
         }
         if (world.consumeMissEvent()) {
             audio.playMiss();
+        }
+        if (world.consumePickupEvent()) {
+            audio.playPickup();
         }
         if (world.consumeVictoryEvent()) {
             audio.playVictory();
@@ -127,21 +132,49 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製所有仍存活的磚塊。
+     * 繪製所有仍存活的磚塊，硬質磚塊會加上雙色斜紋。
      */
     private void renderBricks() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (BrickBlock brick : world.getBricks()) {
-            shapeRenderer.setColor(brick.getColor());
-            shapeRenderer.rect(brick.getBounds().x, brick.getBounds().y, brick.getBounds().width, brick.getBounds().height);
-            shapeRenderer.setColor(1f, 1f, 1f, 0.18f);
-            shapeRenderer.rect(brick.getBounds().x, brick.getBounds().y + brick.getBounds().height - 8f, brick.getBounds().width, 8f);
+            Rectangle bounds = brick.getBounds();
+            shapeRenderer.setColor(brick.getPrimaryColor());
+            shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
+            if (brick.isHardMaterial()) {
+                shapeRenderer.setColor(brick.getSecondaryColor());
+                for (float offset = -bounds.height; offset < bounds.width; offset += 22f) {
+                    shapeRenderer.rectLine(
+                            bounds.x + offset,
+                            bounds.y,
+                            bounds.x + offset + bounds.height,
+                            bounds.y + bounds.height,
+                            8f
+                    );
+                }
+            }
+            shapeRenderer.setColor(1f, 1f, 1f, 0.2f);
+            shapeRenderer.rect(bounds.x, bounds.y + bounds.height - 8f, bounds.width, 8f);
         }
         shapeRenderer.end();
     }
 
     /**
-     * 繪製橫桿與白球。
+     * 繪製往下掉落的道具。
+     */
+    private void renderItems() {
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        for (FallingItem item : world.getFallingItems()) {
+            Rectangle bounds = item.getBounds();
+            shapeRenderer.setColor(item.getType().getColor());
+            shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
+            shapeRenderer.setColor(1f, 1f, 1f, 0.22f);
+            shapeRenderer.rect(bounds.x + 8f, bounds.y + bounds.height * 0.55f, bounds.width - 16f, 10f);
+        }
+        shapeRenderer.end();
+    }
+
+    /**
+     * 繪製橫桿與白球，火焰球會有額外光暈。
      */
     private void renderPaddleAndBall() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -159,18 +192,28 @@ public final class FirstScreen implements Screen {
                 world.getPaddleBounds().width,
                 8f
         );
+
+        if (world.getCurrentBallDamage() > 1) {
+            shapeRenderer.setColor(1f, 0.45f, 0.1f, 0.2f);
+            shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius() * 2f);
+            shapeRenderer.setColor(1f, 0.7f, 0.2f, 0.28f);
+            shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y - 6f, world.getBallRadius() * 1.45f);
+        }
+
         shapeRenderer.setColor(BALL_COLOR);
         shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius());
         shapeRenderer.end();
     }
 
     /**
-     * 繪製分數、白球數量、時間與發射提示文字。
+     * 繪製分數、白球數量、時間與測試用能力資訊。
      */
     private void renderHud() {
         batch.begin();
         font.draw(batch, AppText.HUD_SCORE + world.getScore(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
         font.draw(batch, AppText.HUD_BALL + world.getCurrentBallCount() + "/" + world.getMaxBallCount(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
+        font.draw(batch, AppText.HUD_DAMAGE + world.getCurrentBallDamage(), layout.getWallThickness() + 36f, layout.getWallThickness() + 144f);
+        font.draw(batch, AppText.HUD_PADDLE + String.format("%.1fx", world.getCurrentPaddleScale()), layout.getWallThickness() + 36f, layout.getWallThickness() + 204f);
         font.draw(batch, AppText.HUD_TIME + formatElapsedTime(world.getElapsedTime()), layout.getWorldWidth() - 420f, layout.getWallThickness() + 84f);
 
         if (!world.isBallLaunched() && !world.isGameOver()) {
@@ -263,6 +306,7 @@ public final class FirstScreen implements Screen {
         background.render(shapeRenderer);
         renderWalls();
         renderBricks();
+        renderItems();
         renderPaddleAndBall();
         renderHud();
         renderGameOverOverlay();

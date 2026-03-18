@@ -8,7 +8,7 @@ import java.nio.file.Paths;
 import java.util.Properties;
 
 /**
- * 集中管理遊戲與視窗設定。
+ * 集中管理視窗與場景尺寸設定。
  */
 public final class AppConfig {
     private static final String CONFIG_PATH = "data/config/app.properties";
@@ -22,17 +22,11 @@ public final class AppConfig {
     public static final float PADDLE_HEIGHT = getFloat("game.paddleHeight", 36f);
     public static final float PADDLE_BOTTOM_MARGIN = getFloat("game.paddleBottomMargin", 144f);
     public static final float BALL_SIZE_RATIO_TO_PADDLE = getFloat("game.ballSizeRatioToPaddle", 0.1f);
-    public static final int BRICK_ROWS = getInt("game.brickRows", 8);
     public static final int BRICK_COLUMNS = getInt("game.brickColumns", 10);
     public static final float BRICK_TOP_MARGIN = getFloat("game.brickTopMargin", 264f);
     public static final float BRICK_SIDE_MARGIN = getFloat("game.brickSideMargin", 96f);
     public static final float BRICK_HEIGHT = getFloat("game.brickHeight", 56f);
     public static final float BRICK_GAP = getFloat("game.brickGap", 20f);
-    public static final int BRICK_HIT_POINTS = getInt("game.brickHitPoints", 1);
-    public static final int BALL_RESPAWNS = getInt("game.ballRespawns", 3);
-    public static final float BALL_SPEED = getFloat("game.ballSpeed", 1500f);
-    public static final float PADDLE_SPEED = getFloat("game.paddleSpeed", 1600f);
-    public static final float LAUNCH_ANGLE_LIMIT = getFloat("game.launchAngleLimit", 45f);
 
     /**
      * 避免被建立實例。
