@@ -1,4 +1,4 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.ui;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -10,7 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * 統一負責收集顯示字元並建立字型，避免畫面新增文字後漏字。
+ * 統一負責收集顯示字元並建立字型，避免新增文字後漏字。
  */
 public final class FontSupport {
     private static final String FONT_PATH = "font/SourceHanSansCN-Regular.otf";
@@ -19,7 +19,7 @@ public final class FontSupport {
     }
 
     /**
-     * 建立字型前先整合所有會顯示的字元。
+     * 建立字型前先整合所有可能顯示的字元。
      */
     public static BitmapFont createFont(int size, Color color, String... texts) {
         FreeTypeFontGenerator generator =

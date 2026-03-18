@@ -1,15 +1,18 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.world;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import idv.kuan.studio.game.breakout.demo.config.AppConfig;
+import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
+import idv.kuan.studio.game.breakout.demo.model.GameResult;
 
 import java.util.Random;
 
 /**
- * 管理 Breakout 一局遊戲的狀態、球體物理與碰撞結果。
+ * 管理 Breakout 的遊戲規則、碰撞判定與狀態流轉。
  */
 public final class BreakoutWorld {
     private static final int COLLISION_DAMAGE = 1;
@@ -33,7 +36,7 @@ public final class BreakoutWorld {
     private GameResult result;
 
     /**
-     * 建立一局新的遊戲世界。
+     * 建立遊戲世界，並初始化磚塊、橫桿、白球與計分狀態。
      */
     public BreakoutWorld(BreakoutSceneLayout layout) {
         this.layout = layout;
@@ -49,7 +52,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 依照版面建立帶顏色與血量的磚塊清單。
+     * 依照版面資料建立每一顆磚塊，並套用隨機色彩。
      */
     private Array<BrickBlock> createBricks(Array<Rectangle> boundsList) {
         Array<BrickBlock> created = new Array<>(boundsList.size);
@@ -65,7 +68,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 產生本局使用的七種隨機磚塊顏色。
+     * 建立七種隨機顏色，供磚塊初始化時挑選。
      */
     private Color[] createColorPool() {
         Color[] colors = new Color[7];
@@ -79,7 +82,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 將 HSV 色相轉成 libGDX 可用的 RGB 顏色。
+     * 將 HSV 顏色轉換為 libGDX 可直接使用的 RGB 顏色。
      */
     private Color hsvToColor(float hue, float saturation, float value) {
         float normalizedHue = (hue % 360f + 360f) % 360f;
@@ -100,7 +103,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 推進一幀遊戲邏輯。
+     * 更新橫桿、白球、碰撞與勝負結果。
      */
     public void update(float delta, float paddleDirection, Float paddleTargetX, boolean launchRequested) {
         updatePaddle(delta, paddleDirection, paddleTargetX);
@@ -127,7 +130,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 更新橫桿位置，支援鍵盤與觸控兩種控制。
+     * 更新橫桿位置，並限制其不可超出左右牆壁。
      */
     private void updatePaddle(float delta, float paddleDirection, Float paddleTargetX) {
         paddleBounds.x += paddleDirection * AppConfig.PADDLE_SPEED * delta;
@@ -142,7 +145,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 依照需求從法線左右 45 度內隨機發射球。
+     * 以向上法線左右各四十五度內的隨機角度發射白球。
      */
     private void launchBall() {
         float directionSign = random.nextBoolean() ? 1f : -1f;
@@ -156,7 +159,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 處理左右牆與上牆反彈。
+     * 處理白球與左右牆、頂牆的反彈。
      */
     private void handleWallCollisions() {
         if (ballCenter.x - ballRadius <= layout.getWallThickness()) {
@@ -177,7 +180,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 處理球撞到橫桿時的反彈角度。
+     * 處理白球撞擊橫桿後的反彈角度。
      */
     private void handlePaddleCollision() {
         if (ballVelocity.y >= 0f || !intersectsCircleRectangle(ballCenter, ballRadius, paddleBounds)) {
@@ -197,7 +200,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 處理球撞磚塊、扣血、加分與勝利判定。
+     * 處理白球撞擊磚塊、扣血、得分與勝利判定。
      */
     private void handleBrickCollision(Vector2 previousCenter) {
         for (int index = 0; index < bricks.size; index++) {
@@ -225,7 +228,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 依球進入磚塊的方向修正反彈向量。
+     * 依照白球前一幀位置決定最合理的矩形反彈方向。
      */
     private void reflectFromRectangle(Rectangle rectangle, Vector2 previousCenter) {
         float left = rectangle.x;
@@ -276,7 +279,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 檢查球與矩形是否相交。
+     * 判斷圓形白球是否與矩形物件相交。
      */
     private boolean intersectsCircleRectangle(Vector2 center, float radius, Rectangle rectangle) {
         float closestX = MathUtils.clamp(center.x, rectangle.x, rectangle.x + rectangle.width);
@@ -287,7 +290,7 @@ public final class BreakoutWorld {
     }
 
     /**
-     * 檢查球是否落出下邊界，並處理重生或失敗。
+     * 處理白球掉出畫面底部後的重生與失敗判定。
      */
     private void handleBallLoss() {
         if (ballCenter.y + ballRadius >= 0f) {
@@ -309,90 +312,122 @@ public final class BreakoutWorld {
         ballCenter.set(layout.createBallAbovePaddle(paddleBounds));
     }
 
-    /** 標記本幀發生碰撞音效。 */
+    /**
+     * 記錄本幀需要播放的碰撞音效事件。
+     */
     private void queueBounce() {
         bouncePending = true;
     }
 
-    /** 讀取並清除碰撞事件。 */
+    /**
+     * 取出並清除碰撞音效事件。
+     */
     public boolean consumeBounceEvent() {
         boolean value = bouncePending;
         bouncePending = false;
         return value;
     }
 
-    /** 讀取並清除落底事件。 */
+    /**
+     * 取出並清除落球音效事件。
+     */
     public boolean consumeMissEvent() {
         boolean value = missPending;
         missPending = false;
         return value;
     }
 
-    /** 讀取並清除勝利事件。 */
+    /**
+     * 取出並清除勝利音效事件。
+     */
     public boolean consumeVictoryEvent() {
         boolean value = victoryPending;
         victoryPending = false;
         return value;
     }
 
-    /** 讀取並清除失敗事件。 */
+    /**
+     * 取出並清除失敗音效事件。
+     */
     public boolean consumeDefeatEvent() {
         boolean value = defeatPending;
         defeatPending = false;
         return value;
     }
 
-    /** 取得剩餘磚塊。 */
+    /**
+     * 取得目前所有磚塊。
+     */
     public Array<BrickBlock> getBricks() {
         return bricks;
     }
 
-    /** 取得橫桿碰撞範圍。 */
+    /**
+     * 取得橫桿範圍。
+     */
     public Rectangle getPaddleBounds() {
         return paddleBounds;
     }
 
-    /** 取得球心位置。 */
+    /**
+     * 取得白球中心點位置。
+     */
     public Vector2 getBallCenter() {
         return ballCenter;
     }
 
-    /** 取得球半徑。 */
+    /**
+     * 取得白球半徑。
+     */
     public float getBallRadius() {
         return ballRadius;
     }
 
-    /** 取得目前分數。 */
+    /**
+     * 取得目前累積分數。
+     */
     public int getScore() {
         return score;
     }
 
-    /** 取得白球當前數量。 */
+    /**
+     * 取得目前剩餘可重生的白球數量。
+     */
     public int getCurrentBallCount() {
         return result == GameResult.DEFEAT ? 0 : respawnsRemaining;
     }
 
-    /** 取得白球最大數量。 */
+    /**
+     * 取得白球可重生數量上限。
+     */
     public int getMaxBallCount() {
         return maxBallCount - 1;
     }
 
-    /** 取得已經經過的秒數。 */
+    /**
+     * 取得本局已經過的時間。
+     */
     public float getElapsedTime() {
         return elapsedTime;
     }
 
-    /** 取得當前是否仍有飛行中的球。 */
+    /**
+     * 判斷白球是否已經發射。
+     */
     public boolean isBallLaunched() {
         return ballLaunched;
     }
 
-    /** 取得遊戲結果。 */
+    /**
+     * 取得目前遊戲結果狀態。
+     */
     public GameResult getResult() {
         return result;
     }
 
-    /** 取得遊戲是否已結束。 */
+    /**
+     * 判斷遊戲是否已經結束。
+     */
     public boolean isGameOver() {
         return result != GameResult.IN_PROGRESS;
     }

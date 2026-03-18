@@ -1,10 +1,10 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.model;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Rectangle;
 
 /**
- * 代表單一磚塊的外觀與生命值。
+ * 表示單一磚塊的範圍、顏色與生命值。
  */
 public final class BrickBlock {
     private final Rectangle bounds;
@@ -31,7 +31,7 @@ public final class BrickBlock {
     }
 
     /**
-     * 套用一次傷害，並回傳磚塊是否已被擊毀。
+     * 套用一次傷害，回傳磚塊是否已被擊毀。
      */
     public boolean applyHit(int damage) {
         hitPoints -= damage;

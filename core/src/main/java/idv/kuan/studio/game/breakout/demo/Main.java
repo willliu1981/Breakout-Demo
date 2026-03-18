@@ -1,13 +1,15 @@
 package idv.kuan.studio.game.breakout.demo;
 
 import com.badlogic.gdx.Game;
+import idv.kuan.studio.game.breakout.demo.screen.FirstScreen;
+import idv.kuan.studio.game.breakout.demo.screen.LobbyScreen;
 
 /**
- * 負責管理畫面切換的遊戲進入點。
+ * 遊戲進入點，負責畫面切換。
  */
 public class Main extends Game {
     /**
-     * 啟動時先進入大廳畫面。
+     * 啟動時先進入大廳。
      */
     @Override
     public void create() {
@@ -22,7 +24,7 @@ public class Main extends Game {
     }
 
     /**
-     * 切換到實際遊戲畫面。
+     * 切換到遊戲畫面。
      */
     public void showGameScreen() {
         setScreen(new FirstScreen(this));

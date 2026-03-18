@@ -1,4 +1,4 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.config;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -8,7 +8,7 @@ import java.nio.file.Paths;
 import java.util.Properties;
 
 /**
- * 集中管理遊戲與視窗設定值。
+ * 集中管理遊戲與視窗設定。
  */
 public final class AppConfig {
     private static final String CONFIG_PATH = "data/config/app.properties";
@@ -35,13 +35,13 @@ public final class AppConfig {
     public static final float LAUNCH_ANGLE_LIMIT = getFloat("game.launchAngleLimit", 45f);
 
     /**
-     * 隱藏建構子，避免被誤建立實例。
+     * 避免被建立實例。
      */
     private AppConfig() {
     }
 
     /**
-     * 讀取根目錄下的設定檔。
+     * 從根目錄設定檔載入屬性。
      */
     private static Properties loadProperties() {
         Properties properties = new Properties();
@@ -59,14 +59,14 @@ public final class AppConfig {
     }
 
     /**
-     * 取得字串設定，若不存在則回傳預設值。
+     * 讀取字串設定，若不存在則回傳預設值。
      */
     private static String getString(String key, String defaultValue) {
         return PROPERTIES.getProperty(key, defaultValue);
     }
 
     /**
-     * 取得整數設定，若不存在則回傳預設值。
+     * 讀取整數設定，若不存在則回傳預設值。
      */
     private static int getInt(String key, int defaultValue) {
         String value = PROPERTIES.getProperty(key);
@@ -82,7 +82,7 @@ public final class AppConfig {
     }
 
     /**
-     * 取得浮點數設定，若不存在則回傳預設值。
+     * 讀取浮點數設定，若不存在則回傳預設值。
      */
     private static float getFloat(String key, float defaultValue) {
         String value = PROPERTIES.getProperty(key);

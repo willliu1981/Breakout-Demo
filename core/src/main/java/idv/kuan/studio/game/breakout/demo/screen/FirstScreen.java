@@ -1,4 +1,4 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.screen;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -12,11 +12,20 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import idv.kuan.studio.game.breakout.demo.Main;
+import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
+import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
+import idv.kuan.studio.game.breakout.demo.model.GameResult;
+import idv.kuan.studio.game.breakout.demo.ui.AppText;
+import idv.kuan.studio.game.breakout.demo.ui.FontSupport;
+import idv.kuan.studio.game.breakout.demo.world.BreakoutSceneLayout;
+import idv.kuan.studio.game.breakout.demo.world.BreakoutWorld;
+import idv.kuan.studio.game.breakout.demo.world.SpaceBackground;
 
 /**
- * 實際遊玩 Breakout 的主畫面。
+ * 負責主遊戲畫面的更新、渲染與輸入處理。
  */
-public class FirstScreen implements Screen {
+public final class FirstScreen implements Screen {
     private static final Color WALL_COLOR = Color.valueOf("98c8ff");
     private static final Color PADDLE_COLOR = Color.valueOf("e8f5ff");
     private static final Color BALL_COLOR = Color.valueOf("fff0b3");
@@ -36,7 +45,7 @@ public class FirstScreen implements Screen {
     private final GlyphLayout glyphLayout;
 
     /**
-     * 建立遊戲畫面與本局資源。
+     * 建立遊戲畫面所需的世界、音效與渲染資源。
      */
     public FirstScreen(Main game) {
         this.game = game;
@@ -53,7 +62,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 更新遊戲世界，並根據事件播放對應音效。
+     * 更新遊戲世界，並依據狀態處理輸入與音效事件。
      */
     private void updateWorld(float delta) {
         if (world.isGameOver()) {
@@ -83,7 +92,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 播放本幀累積的遊戲事件音效。
+     * 播放這一幀累積的碰撞、落球與結算音效。
      */
     private void playPendingSounds() {
         if (world.consumeBounceEvent()) {
@@ -101,7 +110,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製牆壁。
+     * 繪製左右與頂部牆壁。
      */
     private void renderWalls() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -118,7 +127,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製剩餘磚塊。
+     * 繪製所有仍存活的磚塊。
      */
     private void renderBricks() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -132,7 +141,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製橫桿與球。
+     * 繪製橫桿與白球。
      */
     private void renderPaddleAndBall() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -156,7 +165,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製遊戲中 HUD：分數、白球數與經過時間。
+     * 繪製分數、白球數量、時間與發射提示文字。
      */
     private void renderHud() {
         batch.begin();
@@ -177,7 +186,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 將經過秒數格式化為 MM:SS。
+     * 將經過秒數格式化為 MM:SS 字串。
      */
     private String formatElapsedTime(float elapsedSeconds) {
         int totalSeconds = (int) elapsedSeconds;
@@ -187,7 +196,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製遊戲結束遮罩與結果文字。
+     * 在遊戲結束時繪製中央覆蓋訊息。
      */
     private void renderGameOverOverlay() {
         if (!world.isGameOver()) {
@@ -226,7 +235,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 初始化攝影機與 viewport。
+     * 顯示畫面時同步攝影機與視口狀態。
      */
     @Override
     public void show() {
@@ -236,7 +245,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 更新與繪製每一幀畫面。
+     * 每一幀更新世界並依序完成畫面渲染。
      */
     @Override
     public void render(float delta) {
@@ -260,7 +269,7 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 視窗尺寸改變時更新 viewport。
+     * 視窗尺寸改變時重新更新視口。
      */
     @Override
     public void resize(int width, int height) {
@@ -268,28 +277,28 @@ public class FirstScreen implements Screen {
     }
 
     /**
-     * 暫停時不需要額外處理。
+     * 保留 Screen 生命週期介面，暫無額外處理。
      */
     @Override
     public void pause() {
     }
 
     /**
-     * 恢復時不需要額外處理。
+     * 保留 Screen 生命週期介面，暫無額外處理。
      */
     @Override
     public void resume() {
     }
 
     /**
-     * 隱藏時不需要額外處理。
+     * 保留 Screen 生命週期介面，暫無額外處理。
      */
     @Override
     public void hide() {
     }
 
     /**
-     * 釋放遊戲畫面資源。
+     * 釋放遊戲畫面所持有的資源。
      */
     @Override
     public void dispose() {

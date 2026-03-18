@@ -1,7 +1,7 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.ui;
 
 /**
- * 集中管理畫面上會顯示的文字，避免字型字元清單遺漏。
+ * 集中管理所有會顯示在畫面上的文字。
  */
 public final class AppText {
     public static final String TITLE_BREAKOUT = "Breakout Demo";
@@ -22,7 +22,7 @@ public final class AppText {
     }
 
     /**
-     * 回傳目前所有畫面會使用到的字串，供字型預先收字。
+     * 回傳所有畫面可能會使用到的字串，供字型工具預先收字。
      */
     public static String[] getAllDisplayTexts() {
         return new String[] {

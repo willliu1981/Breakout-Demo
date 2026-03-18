@@ -1,11 +1,12 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.world;
 
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import idv.kuan.studio.game.breakout.demo.config.AppConfig;
 
 /**
- * 負責計算場景尺寸、磚塊排列與初始物件位置。
+ * 負責依照設定值計算遊戲世界中的版面尺寸與初始位置。
  */
 public final class BreakoutSceneLayout {
     private final float worldWidth;
@@ -17,7 +18,7 @@ public final class BreakoutSceneLayout {
     private final float ballDiameter;
 
     /**
-     * 依照設定建立固定版面資料。
+     * 依照專案設定建立場景版面資料。
      */
     public BreakoutSceneLayout() {
         worldWidth = AppConfig.WINDOW_WIDTH;
@@ -29,28 +30,36 @@ public final class BreakoutSceneLayout {
         ballDiameter = paddleWidth * AppConfig.BALL_SIZE_RATIO_TO_PADDLE;
     }
 
-    /** 取得場景寬度。 */
+    /**
+     * 取得遊戲世界寬度。
+     */
     public float getWorldWidth() {
         return worldWidth;
     }
 
-    /** 取得場景高度。 */
+    /**
+     * 取得遊戲世界高度。
+     */
     public float getWorldHeight() {
         return worldHeight;
     }
 
-    /** 取得牆壁厚度。 */
+    /**
+     * 取得牆壁厚度。
+     */
     public float getWallThickness() {
         return wallThickness;
     }
 
-    /** 取得球體直徑。 */
+    /**
+     * 取得白球直徑。
+     */
     public float getBallDiameter() {
         return ballDiameter;
     }
 
     /**
-     * 產生所有磚塊的碰撞範圍。
+     * 依照設定建立所有磚塊的初始範圍。
      */
     public Array<Rectangle> createBrickBounds() {
         Array<Rectangle> bricks = new Array<>();
@@ -71,7 +80,7 @@ public final class BreakoutSceneLayout {
     }
 
     /**
-     * 建立底部橫桿的初始位置。
+     * 建立橫桿的初始位置與尺寸。
      */
     public Rectangle createInitialPaddle() {
         return new Rectangle(
@@ -83,7 +92,7 @@ public final class BreakoutSceneLayout {
     }
 
     /**
-     * 讓球停在橫桿正上方，作為待發射或重生位置。
+     * 計算白球停在橫桿上方待發射時的位置。
      */
     public Vector2 createBallAbovePaddle(Rectangle paddleBounds) {
         return new Vector2(

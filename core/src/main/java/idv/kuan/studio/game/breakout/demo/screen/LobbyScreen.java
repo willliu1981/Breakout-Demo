@@ -1,4 +1,4 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.screen;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -11,9 +11,14 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import idv.kuan.studio.game.breakout.demo.Main;
+import idv.kuan.studio.game.breakout.demo.ui.AppText;
+import idv.kuan.studio.game.breakout.demo.ui.FontSupport;
+import idv.kuan.studio.game.breakout.demo.world.BreakoutSceneLayout;
+import idv.kuan.studio.game.breakout.demo.world.SpaceBackground;
 
 /**
- * 遊戲大廳畫面，負責顯示標題與進入遊戲提示。
+ * 顯示遊戲大廳，提供玩家閱讀說明並開始遊戲。
  */
 public final class LobbyScreen implements Screen {
     private static final Color TITLE_COLOR = Color.valueOf("f4fbff");
@@ -31,7 +36,7 @@ public final class LobbyScreen implements Screen {
     private final GlyphLayout glyphLayout;
 
     /**
-     * 建立大廳畫面。
+     * 建立大廳畫面所需的渲染與字型資源。
      */
     public LobbyScreen(Main game) {
         this.game = game;
@@ -47,7 +52,7 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 處理大廳輸入，按下空白鍵後開始新遊戲。
+     * 處理大廳輸入，按下空白鍵後切換到遊戲畫面。
      */
     private void handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
@@ -56,7 +61,7 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 繪製大廳文字內容。
+     * 繪製大廳中的標題與操作說明文字。
      */
     private void renderTexts() {
         batch.begin();
@@ -78,7 +83,7 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 初始化攝影機位置。
+     * 顯示畫面時同步攝影機與視口狀態。
      */
     @Override
     public void show() {
@@ -88,7 +93,7 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 更新大廳並繪製畫面。
+     * 每一幀更新輸入並渲染大廳畫面。
      */
     @Override
     public void render(float delta) {
@@ -105,7 +110,7 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 視窗尺寸改變時更新 viewport。
+     * 視窗尺寸改變時重新更新視口。
      */
     @Override
     public void resize(int width, int height) {
@@ -113,28 +118,28 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 暫停時不需要額外處理。
+     * 保留 Screen 生命週期介面，暫無額外處理。
      */
     @Override
     public void pause() {
     }
 
     /**
-     * 恢復時不需要額外處理。
+     * 保留 Screen 生命週期介面，暫無額外處理。
      */
     @Override
     public void resume() {
     }
 
     /**
-     * 隱藏時不需要額外處理。
+     * 保留 Screen 生命週期介面，暫無額外處理。
      */
     @Override
     public void hide() {
     }
 
     /**
-     * 釋放大廳使用到的資源。
+     * 釋放大廳畫面所建立的資源。
      */
     @Override
     public void dispose() {

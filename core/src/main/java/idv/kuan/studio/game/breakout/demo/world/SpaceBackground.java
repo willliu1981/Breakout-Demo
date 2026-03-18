@@ -1,4 +1,4 @@
-package idv.kuan.studio.game.breakout.demo;
+package idv.kuan.studio.game.breakout.demo.world;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -7,7 +7,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 
 /**
- * 繪製遊戲共用的太空背景。
+ * 產生並繪製帶有星點與星雲的太空背景。
  */
 public final class SpaceBackground {
     private static final Color BACKGROUND_TOP = Color.valueOf("091425");
@@ -22,7 +22,7 @@ public final class SpaceBackground {
     private final Array<Float> nebulaSizes;
 
     /**
-     * 依照場景大小預生成星空資料。
+     * 建立背景並預先生成星點與星雲資料。
      */
     public SpaceBackground(float worldWidth, float worldHeight) {
         this.worldWidth = worldWidth;
@@ -35,7 +35,7 @@ public final class SpaceBackground {
     }
 
     /**
-     * 建立固定的星點與星雲位置。
+     * 初始化背景元素，避免每一幀重新產生隨機資料。
      */
     private void initialize() {
         for (int index = 0; index < STAR_COUNT; index++) {
@@ -53,7 +53,7 @@ public final class SpaceBackground {
     }
 
     /**
-     * 將太空背景繪製到畫面上。
+     * 繪製背景漸層、星雲與星點。
      */
     public void render(ShapeRenderer shapeRenderer) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
