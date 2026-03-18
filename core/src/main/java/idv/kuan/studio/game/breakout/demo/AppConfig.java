@@ -12,22 +12,24 @@ public final class AppConfig {
     private static final Properties PROPERTIES = loadProperties();
 
     public static final String WINDOW_TITLE = getString("window.title", "Breakout Demo");
-    public static final int WINDOW_WIDTH = getInt("window.width", 768);
-    public static final int WINDOW_HEIGHT = getInt("window.height", 1024);
-    public static final String WELCOME_MESSAGE =
-            getString("screen.welcomeMessage", "\u7b2c\u4e00\u500bDemo\u904a\u6232 Breakout!");
-    public static final int GAME_LIVES = getInt("game.lives", 1);
-    public static final float WALL_THICKNESS = getFloat("game.wallThickness", 24f);
+    public static final int WINDOW_WIDTH = getInt("window.width", 1536);
+    public static final int WINDOW_HEIGHT = getInt("window.height", 2048);
+    public static final float WALL_THICKNESS = getFloat("game.wallThickness", 48f);
     public static final float PADDLE_WIDTH_RATIO = getFloat("game.paddleWidthRatio", 0.1f);
-    public static final float PADDLE_HEIGHT = getFloat("game.paddleHeight", 18f);
-    public static final float PADDLE_BOTTOM_MARGIN = getFloat("game.paddleBottomMargin", 72f);
+    public static final float PADDLE_HEIGHT = getFloat("game.paddleHeight", 36f);
+    public static final float PADDLE_BOTTOM_MARGIN = getFloat("game.paddleBottomMargin", 144f);
     public static final float BALL_SIZE_RATIO_TO_PADDLE = getFloat("game.ballSizeRatioToPaddle", 0.1f);
     public static final int BRICK_ROWS = getInt("game.brickRows", 8);
     public static final int BRICK_COLUMNS = getInt("game.brickColumns", 10);
-    public static final float BRICK_TOP_MARGIN = getFloat("game.brickTopMargin", 132f);
-    public static final float BRICK_SIDE_MARGIN = getFloat("game.brickSideMargin", 48f);
-    public static final float BRICK_HEIGHT = getFloat("game.brickHeight", 28f);
-    public static final float BRICK_GAP = getFloat("game.brickGap", 10f);
+    public static final float BRICK_TOP_MARGIN = getFloat("game.brickTopMargin", 264f);
+    public static final float BRICK_SIDE_MARGIN = getFloat("game.brickSideMargin", 96f);
+    public static final float BRICK_HEIGHT = getFloat("game.brickHeight", 56f);
+    public static final float BRICK_GAP = getFloat("game.brickGap", 20f);
+    public static final int BRICK_HIT_POINTS = getInt("game.brickHitPoints", 1);
+    public static final int BALL_RESPAWNS = getInt("game.ballRespawns", 3);
+    public static final float BALL_SPEED = getFloat("game.ballSpeed", 1500f);
+    public static final float PADDLE_SPEED = getFloat("game.paddleSpeed", 1600f);
+    public static final float LAUNCH_ANGLE_LIMIT = getFloat("game.launchAngleLimit", 45f);
 
     private AppConfig() {
     }

@@ -12,13 +12,8 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.viewport.FitViewport;
-
-import java.util.Random;
 
 /** First screen of the application. Displayed after the application is created. */
 public class FirstScreen implements Screen {
@@ -26,33 +21,30 @@ public class FirstScreen implements Screen {
     private static final Color PADDLE_COLOR = Color.valueOf("e8f5ff");
     private static final Color BALL_COLOR = Color.valueOf("fff0b3");
     private static final Color HUD_COLOR = Color.valueOf("d7f1ff");
+    private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.55f);
 
     private final BreakoutSceneLayout layout;
     private final SpaceBackground background;
+    private final BreakoutWorld world;
+    private final BreakoutAudio audio;
     private final OrthographicCamera camera;
     private final FitViewport viewport;
     private final SpriteBatch batch;
     private final ShapeRenderer shapeRenderer;
     private final BitmapFont font;
     private final GlyphLayout glyphLayout;
-    private final Array<Rectangle> bricks;
-    private final Array<Color> brickColors;
-    private final Rectangle paddleBounds;
-    private final Vector2 ballCenter;
 
     public FirstScreen() {
         layout = new BreakoutSceneLayout();
         background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight());
+        world = new BreakoutWorld(layout);
+        audio = new BreakoutAudio();
         camera = new OrthographicCamera();
         viewport = new FitViewport(layout.getWorldWidth(), layout.getWorldHeight(), camera);
         batch = new SpriteBatch();
         shapeRenderer = new ShapeRenderer();
         font = createFont();
         glyphLayout = new GlyphLayout();
-        bricks = layout.createBricks();
-        brickColors = createBrickColors(bricks.size);
-        paddleBounds = layout.createInitialPaddle();
-        ballCenter = layout.createBallAbovePaddle(paddleBounds);
         font.setColor(HUD_COLOR);
     }
 
@@ -62,7 +54,8 @@ public class FirstScreen implements Screen {
         FreeTypeFontGenerator.FreeTypeFontParameter parameter =
                 new FreeTypeFontGenerator.FreeTypeFontParameter();
         parameter.size = 56;
-        parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "Breakout Demo\u751f\u547d\u503c ";
+        parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS
+                + "Breakout Demo\u5206\u6578\u91cd\u751f\u6309\u7a7a\u767d\u9375\u767c\u5c04\u904a\u6232\u7d50\u675f";
         parameter.minFilter = Texture.TextureFilter.Linear;
         parameter.magFilter = Texture.TextureFilter.Linear;
 
@@ -71,64 +64,29 @@ public class FirstScreen implements Screen {
         return generatedFont;
     }
 
-    private Array<Color> createBrickColors(int brickCount) {
-        Array<Color> colors = new Array<>(brickCount);
-        Color[] colorPool = createColorPool();
-        for (int index = 0; index < brickCount; index++) {
-            colors.add(colorPool[MathUtils.random(colorPool.length - 1)]);
-        }
-        return colors;
-    }
-
-    private Color[] createColorPool() {
-        Random random = new Random();
-        Color[] colors = new Color[7];
-        for (int index = 0; index < colors.length; index++) {
-            float hue = random.nextFloat() * 360f;
-            float saturation = MathUtils.random(0.6f, 0.85f);
-            float value = MathUtils.random(0.85f, 1f);
-            colors[index] = hsvToColor(hue, saturation, value);
-        }
-        return colors;
-    }
-
-    private Color hsvToColor(float hue, float saturation, float value) {
-        float normalizedHue = (hue % 360f + 360f) % 360f;
-        int region = (int) Math.floor(normalizedHue / 60f) % 6;
-        float fraction = (normalizedHue / 60f) - (float) Math.floor(normalizedHue / 60f);
-        float p = value * (1f - saturation);
-        float q = value * (1f - fraction * saturation);
-        float t = value * (1f - (1f - fraction) * saturation);
-
-        return switch (region) {
-            case 0 -> new Color(value, t, p, 1f);
-            case 1 -> new Color(q, value, p, 1f);
-            case 2 -> new Color(p, value, t, 1f);
-            case 3 -> new Color(p, q, value, 1f);
-            case 4 -> new Color(t, p, value, 1f);
-            default -> new Color(value, p, q, 1f);
-        };
-    }
-
-    private void updatePaddle(float delta) {
-        float speed = 1040f * delta;
+    private void updateWorld(float delta) {
+        float paddleDirection = 0f;
         if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
-            paddleBounds.x -= speed;
+            paddleDirection -= 1f;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D)) {
-            paddleBounds.x += speed;
-        }
-        if (Gdx.input.isTouched()) {
-            Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
-            paddleBounds.x = pointer.x - paddleBounds.width * 0.5f;
+            paddleDirection += 1f;
         }
 
-        paddleBounds.x = MathUtils.clamp(
-                paddleBounds.x,
-                layout.getWallThickness(),
-                layout.getWorldWidth() - layout.getWallThickness() - paddleBounds.width
-        );
-        ballCenter.set(layout.createBallAbovePaddle(paddleBounds));
+        Float touchX = null;
+        if (Gdx.input.isTouched()) {
+            Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+            touchX = pointer.x;
+        }
+
+        world.update(delta, paddleDirection, touchX, Gdx.input.isKeyJustPressed(Input.Keys.SPACE));
+
+        if (world.consumeBounceEvent()) {
+            audio.playBounce();
+        }
+        if (world.consumeMissEvent()) {
+            audio.playMiss();
+        }
     }
 
     private void renderWalls() {
@@ -147,13 +105,11 @@ public class FirstScreen implements Screen {
 
     private void renderBricks() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        for (int index = 0; index < bricks.size; index++) {
-            Rectangle brick = bricks.get(index);
-            Color brickColor = brickColors.get(index);
-            shapeRenderer.setColor(brickColor);
-            shapeRenderer.rect(brick.x, brick.y, brick.width, brick.height);
+        for (BrickBlock brick : world.getBricks()) {
+            shapeRenderer.setColor(brick.getColor());
+            shapeRenderer.rect(brick.getBounds().x, brick.getBounds().y, brick.getBounds().width, brick.getBounds().height);
             shapeRenderer.setColor(1f, 1f, 1f, 0.18f);
-            shapeRenderer.rect(brick.x, brick.y + brick.height - 8f, brick.width, 8f);
+            shapeRenderer.rect(brick.getBounds().x, brick.getBounds().y + brick.getBounds().height - 8f, brick.getBounds().width, 8f);
         }
         shapeRenderer.end();
     }
@@ -161,19 +117,57 @@ public class FirstScreen implements Screen {
     private void renderPaddleAndBall() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(PADDLE_COLOR);
-        shapeRenderer.rect(paddleBounds.x, paddleBounds.y, paddleBounds.width, paddleBounds.height);
+        shapeRenderer.rect(
+                world.getPaddleBounds().x,
+                world.getPaddleBounds().y,
+                world.getPaddleBounds().width,
+                world.getPaddleBounds().height
+        );
         shapeRenderer.setColor(0.72f, 0.88f, 1f, 0.35f);
-        shapeRenderer.rect(paddleBounds.x, paddleBounds.y + paddleBounds.height - 8f, paddleBounds.width, 8f);
+        shapeRenderer.rect(
+                world.getPaddleBounds().x,
+                world.getPaddleBounds().y + world.getPaddleBounds().height - 8f,
+                world.getPaddleBounds().width,
+                8f
+        );
         shapeRenderer.setColor(BALL_COLOR);
-        shapeRenderer.circle(ballCenter.x, ballCenter.y, layout.getBallDiameter() * 0.5f);
+        shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius());
         shapeRenderer.end();
     }
 
     private void renderHud() {
-        glyphLayout.setText(font, "Breakout Demo");
         batch.begin();
-        font.draw(batch, glyphLayout, layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
-        font.draw(batch, "\u751f\u547d\u503c " + layout.getLives(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
+        font.draw(batch, "Breakout Demo", layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
+        font.draw(batch, "\u5206\u6578 " + world.getScore(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
+        font.draw(batch, "\u91cd\u751f " + world.getRespawnsRemaining(), layout.getWorldWidth() - 320f, layout.getWallThickness() + 84f);
+
+        if (!world.isBallLaunched() && !world.isGameOver()) {
+            glyphLayout.setText(font, "\u6309\u7a7a\u767d\u9375\u767c\u5c04");
+            font.draw(
+                    batch,
+                    glyphLayout,
+                    (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
+                    world.getPaddleBounds().y + 220f
+            );
+        }
+        batch.end();
+    }
+
+    private void renderGameOverOverlay() {
+        if (!world.isGameOver()) {
+            return;
+        }
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(OVERLAY_COLOR);
+        shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
+        shapeRenderer.end();
+
+        glyphLayout.setText(font, "\u904a\u6232\u7d50\u675f");
+        batch.begin();
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.55f);
+        glyphLayout.setText(font, "\u5206\u6578 " + world.getScore());
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.5f);
         batch.end();
     }
 
@@ -186,7 +180,7 @@ public class FirstScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        updatePaddle(delta);
+        updateWorld(delta);
 
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -202,6 +196,7 @@ public class FirstScreen implements Screen {
         renderBricks();
         renderPaddleAndBall();
         renderHud();
+        renderGameOverOverlay();
     }
 
     @Override
@@ -223,6 +218,7 @@ public class FirstScreen implements Screen {
 
     @Override
     public void dispose() {
+        audio.dispose();
         shapeRenderer.dispose();
         batch.dispose();
         font.dispose();

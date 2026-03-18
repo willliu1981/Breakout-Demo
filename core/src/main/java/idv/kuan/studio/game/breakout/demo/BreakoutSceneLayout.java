@@ -12,7 +12,6 @@ public final class BreakoutSceneLayout {
     private final float paddleHeight;
     private final float paddleBottom;
     private final float ballDiameter;
-    private final int lives;
 
     public BreakoutSceneLayout() {
         worldWidth = AppConfig.WINDOW_WIDTH;
@@ -22,7 +21,6 @@ public final class BreakoutSceneLayout {
         paddleHeight = AppConfig.PADDLE_HEIGHT;
         paddleBottom = AppConfig.PADDLE_BOTTOM_MARGIN;
         ballDiameter = paddleWidth * AppConfig.BALL_SIZE_RATIO_TO_PADDLE;
-        lives = AppConfig.GAME_LIVES;
     }
 
     public float getWorldWidth() {
@@ -37,27 +35,11 @@ public final class BreakoutSceneLayout {
         return wallThickness;
     }
 
-    public float getPaddleWidth() {
-        return paddleWidth;
-    }
-
-    public float getPaddleHeight() {
-        return paddleHeight;
-    }
-
-    public float getPaddleBottom() {
-        return paddleBottom;
-    }
-
     public float getBallDiameter() {
         return ballDiameter;
     }
 
-    public int getLives() {
-        return lives;
-    }
-
-    public Array<Rectangle> createBricks() {
+    public Array<Rectangle> createBrickBounds() {
         Array<Rectangle> bricks = new Array<>();
         float brickAreaWidth = worldWidth - wallThickness * 2f - AppConfig.BRICK_SIDE_MARGIN * 2f;
         float brickWidth = (brickAreaWidth - (AppConfig.BRICK_COLUMNS - 1) * AppConfig.BRICK_GAP)
@@ -87,7 +69,7 @@ public final class BreakoutSceneLayout {
     public Vector2 createBallAbovePaddle(Rectangle paddleBounds) {
         return new Vector2(
                 paddleBounds.x + paddleBounds.width * 0.5f,
-                paddleBounds.y + paddleBounds.height + ballDiameter * 0.5f + 6f
+                paddleBounds.y + paddleBounds.height + ballDiameter * 0.5f + 12f
         );
     }
 }
