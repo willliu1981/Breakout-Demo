@@ -21,6 +21,9 @@ public final class AppText {
     public static final String HUD_PADDLE = "橫桿 ";
     public static final String HUD_TOTAL = "累計 ";
     public static final String HUD_LAUNCH = "按空白鍵發射";
+    public static final String PAUSE_TITLE = "遊戲暫停中";
+    public static final String PAUSE_RESUME = "遊戲繼續";
+    public static final String PAUSE_EXIT = "離開遊戲";
     public static final String GAME_OVER = "遊戲結束";
     public static final String RESULT_VICTORY = "勝利";
     public static final String RESULT_DEFEAT = "失敗";
@@ -52,6 +55,9 @@ public final class AppText {
                 HUD_PADDLE,
                 HUD_TOTAL,
                 HUD_LAUNCH,
+                PAUSE_TITLE,
+                PAUSE_RESUME,
+                PAUSE_EXIT,
                 GAME_OVER,
                 RESULT_VICTORY,
                 RESULT_DEFEAT,

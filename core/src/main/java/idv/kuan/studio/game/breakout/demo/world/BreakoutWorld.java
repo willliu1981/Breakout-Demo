@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import idv.kuan.studio.game.breakout.demo.config.GameBalanceConfig;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
+import idv.kuan.studio.game.breakout.demo.model.BrickFragment;
 import idv.kuan.studio.game.breakout.demo.model.BrickMaterial;
 import idv.kuan.studio.game.breakout.demo.model.FallingItem;
 import idv.kuan.studio.game.breakout.demo.model.GameLevel;
@@ -22,6 +23,7 @@ public final class BreakoutWorld {
     private final BreakoutSceneLayout layout;
     private final GameLevel level;
     private final Array<BrickBlock> bricks;
+    private final Array<BrickFragment> brickFragments;
     private final Array<FallingItem> fallingItems;
     private final Rectangle paddleBounds;
     private final Vector2 ballCenter;
@@ -33,7 +35,6 @@ public final class BreakoutWorld {
     private boolean ballLaunched;
     private boolean bouncePending;
     private boolean missPending;
-    private boolean pickupPending;
     private boolean victoryPending;
     private boolean defeatPending;
     private int score;
@@ -41,6 +42,7 @@ public final class BreakoutWorld {
     private int currentBallDamage;
     private float currentPaddleScale;
     private float elapsedTime;
+    private ItemType pendingPickupType;
     private GameResult result;
 
     /**
@@ -51,6 +53,7 @@ public final class BreakoutWorld {
         this.level = level;
         random = new Random();
         bricks = createBricks();
+        brickFragments = new Array<>();
         fallingItems = new Array<>();
         paddleBounds = layout.createInitialPaddle();
         ballCenter = layout.createBallAbovePaddle(paddleBounds);
@@ -184,6 +187,7 @@ public final class BreakoutWorld {
      */
     public void update(float delta, float paddleDirection, Float paddleTargetX, boolean launchRequested) {
         updatePaddle(delta, paddleDirection, paddleTargetX);
+        updateBrickFragments(delta);
         if (result != GameResult.IN_PROGRESS) {
             return;
         }
@@ -278,13 +282,18 @@ public final class BreakoutWorld {
     private void handleBrickCollision(Vector2 previousCenter) {
         for (int index = 0; index < bricks.size; index++) {
             BrickBlock brick = bricks.get(index);
-            if (!collideWithBrick(brick, previousCenter)) {
+            if (!isBallIntersectingBrick(brick)) {
+                continue;
+            }
+            boolean penetrates = currentBallDamage > brick.getHitPoints();
+            if (!penetrates && !collideWithBrick(brick, previousCenter)) {
                 continue;
             }
             boolean destroyed = brick.applyHit(currentBallDamage);
             score += 1;
             queueBounce();
             if (destroyed) {
+                spawnBrickFragments(brick);
                 trySpawnItem(brick);
                 bricks.removeIndex(index);
                 if (bricks.isEmpty()) {
@@ -294,8 +303,21 @@ public final class BreakoutWorld {
                     victoryPending = true;
                 }
             }
-            break;
+            if (!penetrates) {
+                break;
+            }
         }
+    }
+
+    /**
+     * 判斷白球是否已經與磚塊相交。
+     */
+    private boolean isBallIntersectingBrick(BrickBlock brick) {
+        Vector2 brickCenter = getBrickCenter(brick);
+        float halfWidth = brick.getBounds().width * 0.5f;
+        float halfHeight = brick.getBounds().height * 0.5f;
+        Vector2 localCurrent = rotateAroundOrigin(new Vector2(ballCenter).sub(brickCenter), -brick.getRotationDegrees());
+        return intersectsLocalRectangle(localCurrent, halfWidth, halfHeight);
     }
 
     /**
@@ -405,6 +427,65 @@ public final class BreakoutWorld {
     }
 
     /**
+     * 建立磚塊被打碎後的散落碎片。
+     */
+    private void spawnBrickFragments(BrickBlock brick) {
+        Rectangle bounds = brick.getBounds();
+        float fragmentWidth = bounds.width / 3f;
+        float fragmentHeight = bounds.height / 2f;
+        for (int row = 0; row < 2; row++) {
+            for (int column = 0; column < 3; column++) {
+                float localX = fragmentWidth * (column + 0.5f);
+                float localY = fragmentHeight * (row + 0.5f);
+                Vector2 center = localToWorld(bounds, brick.getRotationDegrees(), localX, localY);
+                Vector2 outward = new Vector2(localX - bounds.width * 0.5f, localY - bounds.height * 0.5f);
+                if (outward.isZero(0.001f)) {
+                    outward.set(0f, 1f);
+                } else {
+                    outward.nor();
+                }
+                outward.rotateDeg(brick.getRotationDegrees());
+                outward.scl(MathUtils.random(240f, 460f));
+                outward.add(MathUtils.random(-70f, 70f), MathUtils.random(120f, 320f));
+                Color fragmentColor = (row + column) % 2 == 0 ? brick.getPrimaryColor() : brick.getSecondaryColor();
+                brickFragments.add(new BrickFragment(
+                        center,
+                        outward,
+                        new Color(fragmentColor),
+                        fragmentWidth * MathUtils.random(0.72f, 0.92f),
+                        fragmentHeight * MathUtils.random(0.72f, 0.92f),
+                        brick.getRotationDegrees() + MathUtils.random(-12f, 12f),
+                        MathUtils.random(-260f, 260f),
+                        MathUtils.random(0.55f, 0.95f)
+                ));
+            }
+        }
+    }
+
+    /**
+     * 將局部座標轉成旋轉後的世界座標。
+     */
+    private Vector2 localToWorld(Rectangle bounds, float rotationDegrees, float localX, float localY) {
+        float centeredX = localX - bounds.width * 0.5f;
+        float centeredY = localY - bounds.height * 0.5f;
+        Vector2 rotated = rotateAroundOrigin(new Vector2(centeredX, centeredY), rotationDegrees);
+        return new Vector2(bounds.x + bounds.width * 0.5f + rotated.x, bounds.y + bounds.height * 0.5f + rotated.y);
+    }
+
+    /**
+     * 更新所有磚塊碎片的物理與生命週期。
+     */
+    private void updateBrickFragments(float delta) {
+        for (int index = brickFragments.size - 1; index >= 0; index--) {
+            BrickFragment fragment = brickFragments.get(index);
+            fragment.update(delta);
+            if (!fragment.isAlive()) {
+                brickFragments.removeIndex(index);
+            }
+        }
+    }
+
+    /**
      * 更新掉落道具位置，並判斷是否被橫桿吃到。
      */
     private void updateFallingItems(float delta) {
@@ -414,7 +495,7 @@ public final class BreakoutWorld {
             bounds.y += item.getVelocity().y * delta;
             if (bounds.overlaps(paddleBounds)) {
                 applyItem(item.getType());
-                pickupPending = true;
+                pendingPickupType = item.getType();
                 fallingItems.removeIndex(index);
                 continue;
             }
@@ -512,7 +593,7 @@ public final class BreakoutWorld {
     /**
      * 取出並清除吃道具音效事件。
      */
-    public boolean consumePickupEvent() { boolean value = pickupPending; pickupPending = false; return value; }
+    public ItemType consumePickupType() { ItemType value = pendingPickupType; pendingPickupType = null; return value; }
 
     /**
      * 取出並清除勝利音效事件。
@@ -533,6 +614,11 @@ public final class BreakoutWorld {
      * 取得目前所有磚塊。
      */
     public Array<BrickBlock> getBricks() { return bricks; }
+
+    /**
+     * 取得目前飛散中的磚塊碎片。
+     */
+    public Array<BrickFragment> getBrickFragments() { return brickFragments; }
 
     /**
      * 取得目前仍在掉落中的道具。

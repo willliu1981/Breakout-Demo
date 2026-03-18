@@ -1,41 +1,59 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <gameplay>
     <!-- 磚塊列數：為了方便測試先縮減為 1 行 -->
     <brickRows>1</brickRows>
+
     <!-- 一般磚塊生命值 -->
     <baseBrickHitPoints>1</baseBrickHitPoints>
+
     <!-- 初始白球重生數量 -->
     <baseRespawns>5</baseRespawns>
+
     <!-- 白球固定移動速度 -->
     <ballSpeed>1500</ballSpeed>
+
     <!-- 橫桿左右移動速度 -->
     <paddleSpeed>1600</paddleSpeed>
+
     <!-- 發射角度上限：以向上法線左右各幾度 -->
     <launchAngleLimit>45</launchAngleLimit>
+
     <!-- 硬質磚塊分佈機率：測試用 50% -->
     <hardBrickChance>0.5</hardBrickChance>
+
     <!-- 硬質磚塊生命值 -->
     <hardBrickHitPoints>2</hardBrickHitPoints>
+
     <!-- 磚塊掉落道具機率：測試用 80% -->
     <itemDropChance>0.8</itemDropChance>
+
     <!-- 道具往下掉落速度 -->
     <itemFallSpeed>720</itemFallSpeed>
+
     <!-- 道具尺寸 -->
     <itemSize>52</itemSize>
+
     <!-- 第二關磚塊總數 -->
     <levelTwoBrickCount>14</levelTwoBrickCount>
+
     <!-- 第二關磚塊最小旋轉角度 -->
     <levelTwoRotationMin>-38</levelTwoRotationMin>
+
     <!-- 第二關磚塊最大旋轉角度 -->
     <levelTwoRotationMax>38</levelTwoRotationMax>
+
     <!-- 額外白球重生數增加量 -->
     <extraRespawnGain>1</extraRespawnGain>
+
     <!-- 白球攻擊力每次增加量 -->
     <ballDamageGain>1</ballDamageGain>
+
     <!-- 白球攻擊力上限 -->
     <maxBallDamage>3</maxBallDamage>
+
     <!-- 橫桿長度每次增加倍率 -->
     <paddleScaleGain>1</paddleScaleGain>
+
     <!-- 橫桿長度倍率上限 -->
     <maxPaddleScale>3</maxPaddleScale>
 </gameplay>

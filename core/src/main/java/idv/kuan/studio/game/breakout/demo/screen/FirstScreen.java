@@ -17,9 +17,11 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import idv.kuan.studio.game.breakout.demo.Main;
 import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
+import idv.kuan.studio.game.breakout.demo.model.BrickFragment;
 import idv.kuan.studio.game.breakout.demo.model.FallingItem;
 import idv.kuan.studio.game.breakout.demo.model.GameLevel;
 import idv.kuan.studio.game.breakout.demo.model.GameResult;
+import idv.kuan.studio.game.breakout.demo.model.ItemType;
 import idv.kuan.studio.game.breakout.demo.persistence.ScoreRepository;
 import idv.kuan.studio.game.breakout.demo.ui.AppText;
 import idv.kuan.studio.game.breakout.demo.ui.FontSupport;
@@ -40,6 +42,7 @@ public final class FirstScreen implements Screen {
     private static final float HARD_STRIPE_WIDTH = 8f;
     private static final int FLAME_PARTICLE_COUNT = 14;
     private static final int MAX_CRACK_SEGMENTS = 5;
+    private static final float ITEM_ICON_MARGIN = 10f;
 
     private final Main game;
     private final ScoreRepository scoreRepository;
@@ -54,6 +57,9 @@ public final class FirstScreen implements Screen {
     private final ShapeRenderer shapeRenderer;
     private final BitmapFont font;
     private final GlyphLayout glyphLayout;
+    private final Rectangle resumeButtonBounds;
+    private final Rectangle exitButtonBounds;
+    private boolean paused;
     private boolean resultRecorded;
 
     /**
@@ -73,12 +79,22 @@ public final class FirstScreen implements Screen {
         shapeRenderer = new ShapeRenderer();
         font = FontSupport.createFont(56, HUD_COLOR, AppText.getAllDisplayTexts());
         glyphLayout = new GlyphLayout();
+        resumeButtonBounds = new Rectangle(layout.getWorldWidth() * 0.5f - 220f, layout.getWorldHeight() * 0.46f, 440f, 96f);
+        exitButtonBounds = new Rectangle(layout.getWorldWidth() * 0.5f - 220f, layout.getWorldHeight() * 0.34f, 440f, 96f);
     }
 
     /**
      * 更新遊戲世界，並依據狀態處理輸入與音效事件。
      */
     private void updateWorld(float delta) {
+        if (!world.isGameOver() && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            paused = !paused;
+        }
+        if (paused) {
+            updatePauseOverlayInput();
+            playPendingSounds();
+            return;
+        }
         if (world.isGameOver()) {
             recordFinishedScore();
             if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
@@ -127,14 +143,32 @@ public final class FirstScreen implements Screen {
         if (world.consumeMissEvent()) {
             audio.playMiss();
         }
-        if (world.consumePickupEvent()) {
-            audio.playPickup();
+        ItemType pickupType = world.consumePickupType();
+        if (pickupType != null) {
+            audio.playPickup(pickupType);
         }
         if (world.consumeVictoryEvent()) {
             audio.playVictory();
         }
         if (world.consumeDefeatEvent()) {
             audio.playDefeat();
+        }
+    }
+
+    /**
+     * 處理暫停遮罩上的按鈕互動。
+     */
+    private void updatePauseOverlayInput() {
+        if (!Gdx.input.justTouched()) {
+            return;
+        }
+        Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+        if (resumeButtonBounds.contains(pointer)) {
+            paused = false;
+            return;
+        }
+        if (exitButtonBounds.contains(pointer)) {
+            Gdx.app.exit();
         }
     }
 
@@ -180,6 +214,29 @@ public final class FirstScreen implements Screen {
             shapeRenderer.setColor(1f, 1f, 1f, 0.2f);
             shapeRenderer.rect(shineOrigin.x, shineOrigin.y, originX, originY, bounds.width, 8f, 1f, 1f, brick.getRotationDegrees());
             renderBrickCracks(brick, bounds);
+        }
+        shapeRenderer.end();
+    }
+
+    /**
+     * 繪製磚塊被擊毀後散落的碎片動畫。
+     */
+    private void renderBrickFragments() {
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        for (BrickFragment fragment : world.getBrickFragments()) {
+            Color color = fragment.getColor();
+            shapeRenderer.setColor(color.r, color.g, color.b, fragment.getAlpha());
+            shapeRenderer.rect(
+                    fragment.getCenter().x - fragment.getWidth() * 0.5f,
+                    fragment.getCenter().y - fragment.getHeight() * 0.5f,
+                    fragment.getWidth() * 0.5f,
+                    fragment.getHeight() * 0.5f,
+                    fragment.getWidth(),
+                    fragment.getHeight(),
+                    1f,
+                    1f,
+                    fragment.getRotationDegrees()
+            );
         }
         shapeRenderer.end();
     }
@@ -232,10 +289,61 @@ public final class FirstScreen implements Screen {
             Rectangle bounds = item.getBounds();
             shapeRenderer.setColor(item.getType().getColor());
             shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
-            shapeRenderer.setColor(1f, 1f, 1f, 0.22f);
-            shapeRenderer.rect(bounds.x + 8f, bounds.y + bounds.height * 0.55f, bounds.width - 16f, 10f);
+            shapeRenderer.setColor(1f, 1f, 1f, 0.16f);
+            shapeRenderer.rect(bounds.x + 6f, bounds.y + bounds.height * 0.62f, bounds.width - 12f, 8f);
+            shapeRenderer.setColor(Color.WHITE);
+            switch (item.getType()) {
+                case EXTRA_RESPAWN -> renderLifeItemIcon(bounds);
+                case PADDLE_SCALE -> renderWidthItemIcon(bounds);
+                case BALL_DAMAGE -> renderPowerItemIcon(bounds);
+            }
         }
         shapeRenderer.end();
+    }
+
+    /**
+     * 繪製增加生命道具的十字圖示。
+     */
+    private void renderLifeItemIcon(Rectangle bounds) {
+        float armWidth = bounds.width * 0.2f;
+        float armHeight = bounds.height - ITEM_ICON_MARGIN * 2f;
+        float horizontalWidth = bounds.width - ITEM_ICON_MARGIN * 2f;
+        float horizontalHeight = bounds.height * 0.2f;
+        shapeRenderer.rect(bounds.x + bounds.width * 0.5f - armWidth * 0.5f, bounds.y + ITEM_ICON_MARGIN, armWidth, armHeight);
+        shapeRenderer.rect(bounds.x + ITEM_ICON_MARGIN, bounds.y + bounds.height * 0.5f - horizontalHeight * 0.5f, horizontalWidth, horizontalHeight);
+    }
+
+    /**
+     * 繪製增加橫桿寬度道具的左右箭頭圖示。
+     */
+    private void renderWidthItemIcon(Rectangle bounds) {
+        float centerY = bounds.y + bounds.height * 0.5f;
+        float left = bounds.x + ITEM_ICON_MARGIN;
+        float right = bounds.x + bounds.width - ITEM_ICON_MARGIN;
+        float bodyLeft = bounds.x + bounds.width * 0.28f;
+        float bodyRight = bounds.x + bounds.width * 0.72f;
+        float halfHeight = bounds.height * 0.12f;
+        float arrowSize = bounds.width * 0.16f;
+        shapeRenderer.rect(bodyLeft, centerY - halfHeight, bodyRight - bodyLeft, halfHeight * 2f);
+        shapeRenderer.triangle(left, centerY, bodyLeft, centerY + arrowSize, bodyLeft, centerY - arrowSize);
+        shapeRenderer.triangle(right, centerY, bodyRight, centerY + arrowSize, bodyRight, centerY - arrowSize);
+    }
+
+    /**
+     * 繪製增加攻擊力道具的火焰圖示。
+     */
+    private void renderPowerItemIcon(Rectangle bounds) {
+        float centerX = bounds.x + bounds.width * 0.5f;
+        float bottom = bounds.y + ITEM_ICON_MARGIN;
+        float top = bounds.y + bounds.height - ITEM_ICON_MARGIN;
+        float left = bounds.x + bounds.width * 0.28f;
+        float right = bounds.x + bounds.width * 0.72f;
+        shapeRenderer.setColor(1f, 0.95f, 0.72f, 1f);
+        shapeRenderer.triangle(centerX, top, left, bounds.y + bounds.height * 0.48f, right, bounds.y + bounds.height * 0.48f);
+        shapeRenderer.circle(centerX, bottom + bounds.height * 0.2f, bounds.width * 0.18f);
+        shapeRenderer.setColor(1f, 0.58f, 0.18f, 1f);
+        shapeRenderer.triangle(centerX, bounds.y + bounds.height * 0.84f, centerX - bounds.width * 0.13f, bounds.y + bounds.height * 0.44f, centerX + bounds.width * 0.13f, bounds.y + bounds.height * 0.44f);
+        shapeRenderer.circle(centerX, bottom + bounds.height * 0.18f, bounds.width * 0.1f);
     }
 
     /**
@@ -309,6 +417,34 @@ public final class FirstScreen implements Screen {
     }
 
     /**
+     * 繪製暫停中的半透明遮罩與按鈕。
+     */
+    private void renderPauseOverlay() {
+        if (!paused || world.isGameOver()) {
+            return;
+        }
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0f, 0f, 0f, 0.58f);
+        shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
+        shapeRenderer.setColor(Color.valueOf("24425c"));
+        shapeRenderer.rect(layout.getWorldWidth() * 0.5f - 320f, layout.getWorldHeight() * 0.28f, 640f, 520f);
+        shapeRenderer.setColor(Color.valueOf("7fc7ff"));
+        shapeRenderer.rect(resumeButtonBounds.x, resumeButtonBounds.y, resumeButtonBounds.width, resumeButtonBounds.height);
+        shapeRenderer.setColor(Color.valueOf("ff8c66"));
+        shapeRenderer.rect(exitButtonBounds.x, exitButtonBounds.y, exitButtonBounds.width, exitButtonBounds.height);
+        shapeRenderer.end();
+
+        batch.begin();
+        glyphLayout.setText(font, AppText.PAUSE_TITLE);
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.62f);
+        glyphLayout.setText(font, AppText.PAUSE_RESUME);
+        font.draw(batch, glyphLayout, resumeButtonBounds.x + (resumeButtonBounds.width - glyphLayout.width) * 0.5f, resumeButtonBounds.y + resumeButtonBounds.height * 0.68f);
+        glyphLayout.setText(font, AppText.PAUSE_EXIT);
+        font.draw(batch, glyphLayout, exitButtonBounds.x + (exitButtonBounds.width - glyphLayout.width) * 0.5f, exitButtonBounds.y + exitButtonBounds.height * 0.68f);
+        batch.end();
+    }
+
+    /**
      * 將經過秒數格式化為 MM:SS 字串。
      */
     private String formatElapsedTime(float elapsedSeconds) {
@@ -353,6 +489,7 @@ public final class FirstScreen implements Screen {
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
         camera.position.set(layout.getWorldWidth() * 0.5f, layout.getWorldHeight() * 0.5f, 0f);
         camera.update();
+        audio.startBackgroundMusic();
     }
 
     /**
@@ -371,10 +508,12 @@ public final class FirstScreen implements Screen {
         background.render(shapeRenderer);
         renderWalls();
         renderBricks();
+        renderBrickFragments();
         renderItems();
         renderPaddleAndBall();
         renderHud();
         renderGameOverOverlay();
+        renderPauseOverlay();
     }
 
     /**
