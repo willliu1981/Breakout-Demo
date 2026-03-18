@@ -52,11 +52,11 @@ public final class LobbyScreen implements Screen {
     }
 
     /**
-     * 處理大廳輸入，按下空白鍵後切換到遊戲畫面。
+     * 處理大廳輸入，按下空白鍵後切換到關卡選擇畫面。
      */
     private void handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            game.showGameScreen();
+            game.showLevelSelectScreen();
         }
     }
 

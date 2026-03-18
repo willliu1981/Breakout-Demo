@@ -1,8 +1,10 @@
 package idv.kuan.studio.game.breakout.demo;
 
 import com.badlogic.gdx.Game;
+import idv.kuan.studio.game.breakout.demo.model.GameLevel;
 import idv.kuan.studio.game.breakout.demo.persistence.ScoreRepository;
 import idv.kuan.studio.game.breakout.demo.screen.FirstScreen;
+import idv.kuan.studio.game.breakout.demo.screen.LevelSelectScreen;
 import idv.kuan.studio.game.breakout.demo.screen.LobbyScreen;
 
 /**
@@ -28,10 +30,17 @@ public class Main extends Game {
     }
 
     /**
-     * 切換到遊戲畫面。
+     * 切換到關卡選擇畫面。
      */
-    public void showGameScreen() {
-        setScreen(new FirstScreen(this));
+    public void showLevelSelectScreen() {
+        setScreen(new LevelSelectScreen(this));
+    }
+
+    /**
+     * 切換到指定關卡的遊戲畫面。
+     */
+    public void showGameScreen(GameLevel level) {
+        setScreen(new FirstScreen(this, level));
     }
 
     /**

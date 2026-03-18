@@ -11,6 +11,7 @@ public final class BrickBlock {
     private final Color primaryColor;
     private final Color secondaryColor;
     private final BrickMaterial material;
+    private final float rotationDegrees;
     private final int maxHitPoints;
     private int hitPoints;
 
@@ -22,12 +23,14 @@ public final class BrickBlock {
             Color primaryColor,
             Color secondaryColor,
             BrickMaterial material,
+            float rotationDegrees,
             int hitPoints
     ) {
         this.bounds = new Rectangle(bounds);
         this.primaryColor = new Color(primaryColor);
         this.secondaryColor = new Color(secondaryColor);
         this.material = material;
+        this.rotationDegrees = rotationDegrees;
         this.maxHitPoints = hitPoints;
         this.hitPoints = hitPoints;
     }
@@ -58,6 +61,13 @@ public final class BrickBlock {
      */
     public BrickMaterial getMaterial() {
         return material;
+    }
+
+    /**
+     * 取得磚塊旋轉角度。
+     */
+    public float getRotationDegrees() {
+        return rotationDegrees;
     }
 
     /**

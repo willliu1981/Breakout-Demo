@@ -31,6 +31,9 @@ public final class GameBalanceConfig {
     public static final float PADDLE_SCALE_GAIN = getFloat("paddleScaleGain", 1f);
     public static final float MAX_PADDLE_SCALE = getFloat("maxPaddleScale", 3f);
     public static final float ITEM_SIZE = getFloat("itemSize", 52f);
+    public static final int LEVEL_TWO_BRICK_COUNT = getInt("levelTwoBrickCount", 14);
+    public static final float LEVEL_TWO_ROTATION_MIN = getFloat("levelTwoRotationMin", -38f);
+    public static final float LEVEL_TWO_ROTATION_MAX = getFloat("levelTwoRotationMax", 38f);
 
     /**
      * 避免建立設定實例。

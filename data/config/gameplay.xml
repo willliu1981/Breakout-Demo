@@ -22,6 +22,12 @@
     <itemFallSpeed>720</itemFallSpeed>
     <!-- 道具尺寸 -->
     <itemSize>52</itemSize>
+    <!-- 第二關磚塊總數 -->
+    <levelTwoBrickCount>14</levelTwoBrickCount>
+    <!-- 第二關磚塊最小旋轉角度 -->
+    <levelTwoRotationMin>-38</levelTwoRotationMin>
+    <!-- 第二關磚塊最大旋轉角度 -->
+    <levelTwoRotationMax>38</levelTwoRotationMax>
     <!-- 額外白球重生數增加量 -->
     <extraRespawnGain>1</extraRespawnGain>
     <!-- 白球攻擊力每次增加量 -->

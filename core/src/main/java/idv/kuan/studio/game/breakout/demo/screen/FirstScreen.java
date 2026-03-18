@@ -18,6 +18,7 @@ import idv.kuan.studio.game.breakout.demo.Main;
 import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
 import idv.kuan.studio.game.breakout.demo.model.FallingItem;
+import idv.kuan.studio.game.breakout.demo.model.GameLevel;
 import idv.kuan.studio.game.breakout.demo.model.GameResult;
 import idv.kuan.studio.game.breakout.demo.persistence.ScoreRepository;
 import idv.kuan.studio.game.breakout.demo.ui.AppText;
@@ -43,6 +44,7 @@ public final class FirstScreen implements Screen {
     private final Main game;
     private final ScoreRepository scoreRepository;
     private final BreakoutSceneLayout layout;
+    private final GameLevel level;
     private final SpaceBackground background;
     private final BreakoutWorld world;
     private final BreakoutAudio audio;
@@ -57,12 +59,13 @@ public final class FirstScreen implements Screen {
     /**
      * 建立遊戲畫面所需的世界、音效與渲染資源。
      */
-    public FirstScreen(Main game) {
+    public FirstScreen(Main game, GameLevel level) {
         this.game = game;
+        this.level = level;
         scoreRepository = game.getScoreRepository();
         layout = new BreakoutSceneLayout();
         background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight());
-        world = new BreakoutWorld(layout);
+        world = new BreakoutWorld(layout, level);
         audio = new BreakoutAudio();
         camera = new OrthographicCamera();
         viewport = new FitViewport(layout.getWorldWidth(), layout.getWorldHeight(), camera);
@@ -142,12 +145,7 @@ public final class FirstScreen implements Screen {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(WALL_COLOR);
         shapeRenderer.rect(0f, 0f, layout.getWallThickness(), layout.getWorldHeight());
-        shapeRenderer.rect(
-                layout.getWorldWidth() - layout.getWallThickness(),
-                0f,
-                layout.getWallThickness(),
-                layout.getWorldHeight()
-        );
+        shapeRenderer.rect(layout.getWorldWidth() - layout.getWallThickness(), 0f, layout.getWallThickness(), layout.getWorldHeight());
         shapeRenderer.rect(0f, layout.getWorldHeight() - layout.getWallThickness(), layout.getWorldWidth(), layout.getWallThickness());
         shapeRenderer.end();
     }
@@ -159,28 +157,45 @@ public final class FirstScreen implements Screen {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (BrickBlock brick : world.getBricks()) {
             Rectangle bounds = brick.getBounds();
+            float originX = bounds.width * 0.5f;
+            float originY = bounds.height * 0.5f;
             shapeRenderer.setColor(brick.getPrimaryColor());
-            shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
+            shapeRenderer.rect(bounds.x, bounds.y, originX, originY, bounds.width, bounds.height, 1f, 1f, brick.getRotationDegrees());
             if (brick.isHardMaterial()) {
                 shapeRenderer.setColor(brick.getSecondaryColor());
                 for (float offset = -bounds.height; offset < bounds.width; offset += HARD_STRIPE_SPACING) {
-                    float stripeBaseX = bounds.x + offset;
-                    float startX = Math.max(bounds.x, stripeBaseX);
-                    float endX = Math.min(bounds.x + bounds.width, stripeBaseX + bounds.height);
-                    if (endX <= startX) {
+                    float localStartX = Math.max(0f, offset);
+                    float localEndX = Math.min(bounds.width, offset + bounds.height);
+                    if (localEndX <= localStartX) {
                         continue;
                     }
-
-                    float startY = bounds.y + (startX - stripeBaseX);
-                    float endY = bounds.y + (endX - stripeBaseX);
-                    shapeRenderer.rectLine(startX, startY, endX, endY, HARD_STRIPE_WIDTH);
+                    float localStartY = localStartX - offset;
+                    float localEndY = localEndX - offset;
+                    Vector2 start = localToWorld(bounds, brick.getRotationDegrees(), localStartX, localStartY);
+                    Vector2 end = localToWorld(bounds, brick.getRotationDegrees(), localEndX, localEndY);
+                    shapeRenderer.rectLine(start.x, start.y, end.x, end.y, HARD_STRIPE_WIDTH);
                 }
             }
+            Vector2 shineOrigin = localToWorld(bounds, brick.getRotationDegrees(), 0f, bounds.height - 8f);
             shapeRenderer.setColor(1f, 1f, 1f, 0.2f);
-            shapeRenderer.rect(bounds.x, bounds.y + bounds.height - 8f, bounds.width, 8f);
+            shapeRenderer.rect(shineOrigin.x, shineOrigin.y, originX, originY, bounds.width, 8f, 1f, 1f, brick.getRotationDegrees());
             renderBrickCracks(brick, bounds);
         }
         shapeRenderer.end();
+    }
+
+    /**
+     * 將磚塊內部局部座標轉換成世界座標。
+     */
+    private Vector2 localToWorld(Rectangle bounds, float rotationDegrees, float localX, float localY) {
+        float centeredX = localX - bounds.width * 0.5f;
+        float centeredY = localY - bounds.height * 0.5f;
+        float radians = rotationDegrees * MathUtils.degreesToRadians;
+        float cos = MathUtils.cos(radians);
+        float sin = MathUtils.sin(radians);
+        float rotatedX = centeredX * cos - centeredY * sin;
+        float rotatedY = centeredX * sin + centeredY * cos;
+        return new Vector2(bounds.x + bounds.width * 0.5f + rotatedX, bounds.y + bounds.height * 0.5f + rotatedY);
     }
 
     /**
@@ -190,21 +205,21 @@ public final class FirstScreen implements Screen {
         if (brick.getHitPoints() >= brick.getMaxHitPoints()) {
             return;
         }
-
         float damageRatio = 1f - (brick.getHitPoints() / (float) brick.getMaxHitPoints());
         int crackSegments = Math.max(1, Math.round(MAX_CRACK_SEGMENTS * damageRatio));
         shapeRenderer.setColor(1f, 1f, 1f, 0.35f + 0.2f * damageRatio);
-
         for (int index = 0; index < crackSegments; index++) {
-            float startX = bounds.x + bounds.width * (0.2f + 0.15f * index);
-            float startY = bounds.y + bounds.height * (0.8f - 0.12f * index);
+            float startX = bounds.width * (0.2f + 0.15f * index);
+            float startY = bounds.height * (0.8f - 0.12f * index);
             float endX = startX + bounds.width * (0.08f + 0.05f * index);
             float endY = startY - bounds.height * (0.3f + 0.07f * index);
-            shapeRenderer.rectLine(startX, startY, endX, endY, 2.5f);
-
+            Vector2 start = localToWorld(bounds, brick.getRotationDegrees(), startX, startY);
+            Vector2 end = localToWorld(bounds, brick.getRotationDegrees(), endX, endY);
+            shapeRenderer.rectLine(start.x, start.y, end.x, end.y, 2.5f);
             float branchX = endX - bounds.width * 0.06f;
             float branchY = endY + bounds.height * 0.08f;
-            shapeRenderer.rectLine(endX, endY, branchX, branchY, 1.8f);
+            Vector2 branch = localToWorld(bounds, brick.getRotationDegrees(), branchX, branchY);
+            shapeRenderer.rectLine(end.x, end.y, branch.x, branch.y, 1.8f);
         }
     }
 
@@ -229,24 +244,12 @@ public final class FirstScreen implements Screen {
     private void renderPaddleAndBall() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(PADDLE_COLOR);
-        shapeRenderer.rect(
-                world.getPaddleBounds().x,
-                world.getPaddleBounds().y,
-                world.getPaddleBounds().width,
-                world.getPaddleBounds().height
-        );
+        shapeRenderer.rect(world.getPaddleBounds().x, world.getPaddleBounds().y, world.getPaddleBounds().width, world.getPaddleBounds().height);
         shapeRenderer.setColor(0.72f, 0.88f, 1f, 0.35f);
-        shapeRenderer.rect(
-                world.getPaddleBounds().x,
-                world.getPaddleBounds().y + world.getPaddleBounds().height - 8f,
-                world.getPaddleBounds().width,
-                8f
-        );
-
+        shapeRenderer.rect(world.getPaddleBounds().x, world.getPaddleBounds().y + world.getPaddleBounds().height - 8f, world.getPaddleBounds().width, 8f);
         if (world.getCurrentBallDamage() > 1) {
             renderFlameTrail();
         }
-
         shapeRenderer.setColor(BALL_COLOR);
         shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius());
         shapeRenderer.end();
@@ -262,15 +265,12 @@ public final class FirstScreen implements Screen {
         } else {
             direction.nor();
         }
-
         Vector2 backward = new Vector2(direction).scl(-1f);
         Vector2 side = new Vector2(-direction.y, direction.x);
         float baseRadius = world.getBallRadius();
         float elapsed = world.getElapsedTime();
-
         shapeRenderer.setColor(1f, 0.48f, 0.12f, 0.18f);
         shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, baseRadius * 2.1f);
-
         for (int index = 0; index < FLAME_PARTICLE_COUNT; index++) {
             float progress = (index + MathUtils.random()) / FLAME_PARTICLE_COUNT;
             float distance = progress * (baseRadius * 8.5f);
@@ -280,10 +280,8 @@ public final class FirstScreen implements Screen {
             float alpha = 0.5f * (1f - progress);
             float x = world.getBallCenter().x + backward.x * distance + side.x * lateralOffset;
             float y = world.getBallCenter().y + backward.y * distance + side.y * lateralOffset;
-
             shapeRenderer.setColor(1f, 0.42f + 0.25f * (1f - progress), 0.12f, alpha);
             shapeRenderer.circle(x, y, Math.max(radius, 2f));
-
             if (index < FLAME_PARTICLE_COUNT / 2) {
                 shapeRenderer.setColor(1f, 0.82f, 0.35f, alpha * 0.65f);
                 shapeRenderer.circle(x, y, Math.max(radius * 0.45f, 1f));
@@ -296,21 +294,16 @@ public final class FirstScreen implements Screen {
      */
     private void renderHud() {
         batch.begin();
-        font.draw(batch, AppText.HUD_SCORE + world.getScore(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
+        font.draw(batch, level.getTitle(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
+        font.draw(batch, AppText.HUD_SCORE + world.getScore(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 96f);
         font.draw(batch, AppText.HUD_BALL + world.getCurrentBallCount() + "/" + world.getMaxBallCount(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
         font.draw(batch, AppText.HUD_DAMAGE + world.getCurrentBallDamage(), layout.getWallThickness() + 36f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_PADDLE + String.format("%.1fx", world.getCurrentPaddleScale()), layout.getWallThickness() + 36f, layout.getWallThickness() + 204f);
         font.draw(batch, AppText.HUD_TOTAL + scoreRepository.getTotalScore(), layout.getWorldWidth() - 420f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_TIME + formatElapsedTime(world.getElapsedTime()), layout.getWorldWidth() - 420f, layout.getWallThickness() + 84f);
-
         if (!world.isBallLaunched() && !world.isGameOver()) {
             glyphLayout.setText(font, AppText.HUD_LAUNCH);
-            font.draw(
-                    batch,
-                    glyphLayout,
-                    (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                    world.getPaddleBounds().y + 220f
-            );
+            font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, world.getPaddleBounds().y + 220f);
         }
         batch.end();
     }
@@ -332,41 +325,23 @@ public final class FirstScreen implements Screen {
         if (!world.isGameOver()) {
             return;
         }
-
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(OVERLAY_COLOR);
         shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
         shapeRenderer.end();
-
-        String resultText = world.getResult() == GameResult.VICTORY
-                ? AppText.RESULT_VICTORY
-                : AppText.RESULT_DEFEAT;
+        String resultText = world.getResult() == GameResult.VICTORY ? AppText.RESULT_VICTORY : AppText.RESULT_DEFEAT;
         int totalScore = scoreRepository.getTotalScore();
         batch.begin();
         glyphLayout.setText(font, AppText.GAME_OVER);
-        font.draw(batch, glyphLayout,
-                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                layout.getWorldHeight() * 0.58f);
-
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.58f);
         glyphLayout.setText(font, resultText);
-        font.draw(batch, glyphLayout,
-                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                layout.getWorldHeight() * 0.52f);
-
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.52f);
         glyphLayout.setText(font, AppText.TOTAL_SCORE + world.getScore());
-        font.draw(batch, glyphLayout,
-                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                layout.getWorldHeight() * 0.46f);
-
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.46f);
         glyphLayout.setText(font, AppText.HUD_TOTAL + totalScore);
-        font.draw(batch, glyphLayout,
-                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                layout.getWorldHeight() * 0.42f);
-
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.42f);
         glyphLayout.setText(font, AppText.BACK_TO_LOBBY);
-        font.draw(batch, glyphLayout,
-                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                layout.getWorldHeight() * 0.36f);
+        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.36f);
         batch.end();
     }
 
@@ -386,16 +361,13 @@ public final class FirstScreen implements Screen {
     @Override
     public void render(float delta) {
         updateWorld(delta);
-
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-
         viewport.apply();
         shapeRenderer.setProjectionMatrix(camera.combined);
         batch.setProjectionMatrix(camera.combined);
-
         background.render(shapeRenderer);
         renderWalls();
         renderBricks();
@@ -409,9 +381,7 @@ public final class FirstScreen implements Screen {
      * 視窗尺寸改變時重新更新視口。
      */
     @Override
-    public void resize(int width, int height) {
-        viewport.update(width, height, true);
-    }
+    public void resize(int width, int height) { viewport.update(width, height, true); }
 
     /**
      * 保留 Screen 生命週期介面，暫無額外處理。
