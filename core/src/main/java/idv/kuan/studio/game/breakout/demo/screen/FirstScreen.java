@@ -41,6 +41,7 @@ public final class FirstScreen implements Screen {
     private static final float HARD_STRIPE_SPACING = 22f;
     private static final float HARD_STRIPE_WIDTH = 8f;
     private static final int FLAME_PARTICLE_COUNT = 14;
+    private static final int SMOKE_PARTICLE_COUNT = 10;
     private static final int MAX_CRACK_SEGMENTS = 5;
     private static final float ITEM_ICON_MARGIN = 10f;
 
@@ -168,7 +169,8 @@ public final class FirstScreen implements Screen {
             return;
         }
         if (exitButtonBounds.contains(pointer)) {
-            Gdx.app.exit();
+            paused = false;
+            game.showLobbyScreen();
         }
     }
 
@@ -287,11 +289,6 @@ public final class FirstScreen implements Screen {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (FallingItem item : world.getFallingItems()) {
             Rectangle bounds = item.getBounds();
-            shapeRenderer.setColor(item.getType().getColor());
-            shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
-            shapeRenderer.setColor(1f, 1f, 1f, 0.16f);
-            shapeRenderer.rect(bounds.x + 6f, bounds.y + bounds.height * 0.62f, bounds.width - 12f, 8f);
-            shapeRenderer.setColor(Color.WHITE);
             switch (item.getType()) {
                 case EXTRA_RESPAWN -> renderLifeItemIcon(bounds);
                 case PADDLE_SCALE -> renderWidthItemIcon(bounds);
@@ -305,6 +302,9 @@ public final class FirstScreen implements Screen {
      * 繪製增加生命道具的十字圖示。
      */
     private void renderLifeItemIcon(Rectangle bounds) {
+        shapeRenderer.setColor(0.56f, 0.95f, 0.64f, 0.18f);
+        shapeRenderer.circle(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f, bounds.width * 0.45f);
+        shapeRenderer.setColor(ItemType.EXTRA_RESPAWN.getColor());
         float armWidth = bounds.width * 0.2f;
         float armHeight = bounds.height - ITEM_ICON_MARGIN * 2f;
         float horizontalWidth = bounds.width - ITEM_ICON_MARGIN * 2f;
@@ -317,6 +317,9 @@ public final class FirstScreen implements Screen {
      * 繪製增加橫桿寬度道具的左右箭頭圖示。
      */
     private void renderWidthItemIcon(Rectangle bounds) {
+        shapeRenderer.setColor(0.5f, 0.88f, 1f, 0.18f);
+        shapeRenderer.circle(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f, bounds.width * 0.45f);
+        shapeRenderer.setColor(ItemType.PADDLE_SCALE.getColor());
         float centerY = bounds.y + bounds.height * 0.5f;
         float left = bounds.x + ITEM_ICON_MARGIN;
         float right = bounds.x + bounds.width - ITEM_ICON_MARGIN;
@@ -338,6 +341,8 @@ public final class FirstScreen implements Screen {
         float top = bounds.y + bounds.height - ITEM_ICON_MARGIN;
         float left = bounds.x + bounds.width * 0.28f;
         float right = bounds.x + bounds.width * 0.72f;
+        shapeRenderer.setColor(1f, 0.55f, 0.14f, 0.18f);
+        shapeRenderer.circle(centerX, bounds.y + bounds.height * 0.5f, bounds.width * 0.5f);
         shapeRenderer.setColor(1f, 0.95f, 0.72f, 1f);
         shapeRenderer.triangle(centerX, top, left, bounds.y + bounds.height * 0.48f, right, bounds.y + bounds.height * 0.48f);
         shapeRenderer.circle(centerX, bottom + bounds.height * 0.2f, bounds.width * 0.18f);
@@ -394,6 +399,25 @@ public final class FirstScreen implements Screen {
                 shapeRenderer.setColor(1f, 0.82f, 0.35f, alpha * 0.65f);
                 shapeRenderer.circle(x, y, Math.max(radius * 0.45f, 1f));
             }
+        }
+        renderSmokeTrail(backward, side, baseRadius, elapsed);
+    }
+
+    /**
+     * 繪製白球火焰後方的白煙噴流，會淡出並逐步縮小。
+     */
+    private void renderSmokeTrail(Vector2 backward, Vector2 side, float baseRadius, float elapsed) {
+        for (int index = 0; index < SMOKE_PARTICLE_COUNT; index++) {
+            float progress = (index + MathUtils.random()) / SMOKE_PARTICLE_COUNT;
+            float distance = baseRadius * (3.4f + progress * 10.5f);
+            float jitter = MathUtils.sin(elapsed * (8f + index) + index * 2.3f) * baseRadius * 0.25f;
+            float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (1.4f - progress * 0.75f) + jitter;
+            float radius = baseRadius * (1.18f - progress * 0.74f);
+            float alpha = 0.24f * (1f - progress);
+            float x = world.getBallCenter().x + backward.x * distance + side.x * lateralOffset;
+            float y = world.getBallCenter().y + backward.y * distance + side.y * lateralOffset;
+            shapeRenderer.setColor(0.9f, 0.93f, 0.96f, alpha);
+            shapeRenderer.circle(x, y, Math.max(radius, 1.4f));
         }
     }
 
@@ -497,6 +521,7 @@ public final class FirstScreen implements Screen {
      */
     @Override
     public void render(float delta) {
+        background.update(delta);
         updateWorld(delta);
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);

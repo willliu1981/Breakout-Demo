@@ -1,13 +1,13 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <gameplay>
     <!-- 磚塊列數：為了方便測試先縮減為 1 行 -->
-    <brickRows>1</brickRows>
+    <brickRows>4</brickRows>
 
     <!-- 一般磚塊生命值 -->
     <baseBrickHitPoints>1</baseBrickHitPoints>
 
     <!-- 初始白球重生數量 -->
-    <baseRespawns>5</baseRespawns>
+    <baseRespawns>3</baseRespawns>
 
     <!-- 白球固定移動速度 -->
     <ballSpeed>1500</ballSpeed>
@@ -34,7 +34,7 @@
     <itemSize>52</itemSize>
 
     <!-- 第二關磚塊總數 -->
-    <levelTwoBrickCount>14</levelTwoBrickCount>
+    <levelTwoBrickCount>40</levelTwoBrickCount>
 
     <!-- 第二關磚塊最小旋轉角度 -->
     <levelTwoRotationMin>-38</levelTwoRotationMin>

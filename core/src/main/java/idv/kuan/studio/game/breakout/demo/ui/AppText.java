@@ -19,15 +19,15 @@ public final class AppText {
     public static final String HUD_TIME = "時間 ";
     public static final String HUD_DAMAGE = "攻擊 ";
     public static final String HUD_PADDLE = "橫桿 ";
-    public static final String HUD_TOTAL = "累計 ";
+    public static final String HUD_TOTAL = "累計總分 ";
     public static final String HUD_LAUNCH = "按空白鍵發射";
     public static final String PAUSE_TITLE = "遊戲暫停中";
     public static final String PAUSE_RESUME = "遊戲繼續";
-    public static final String PAUSE_EXIT = "離開遊戲";
+    public static final String PAUSE_EXIT = "回到大廳";
     public static final String GAME_OVER = "遊戲結束";
     public static final String RESULT_VICTORY = "勝利";
     public static final String RESULT_DEFEAT = "失敗";
-    public static final String TOTAL_SCORE = "總分 ";
+    public static final String TOTAL_SCORE = "獲得分數 ";
     public static final String BACK_TO_LOBBY = "按空白鍵回到大廳";
 
     private AppText() {

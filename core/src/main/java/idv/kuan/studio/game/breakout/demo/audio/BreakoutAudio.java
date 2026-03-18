@@ -40,7 +40,7 @@ public final class BreakoutAudio {
         defeatSound = Gdx.audio.newSound(Gdx.files.internal(DEFEAT_SOUND_PATH));
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal(BGM_PATH));
         backgroundMusic.setLooping(true);
-        backgroundMusic.setVolume(0.38f);
+        backgroundMusic.setVolume(0.6f);
     }
 
     /**
