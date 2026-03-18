@@ -13,6 +13,7 @@ public final class AppText {
     public static final String HUD_TIME = "時間 ";
     public static final String HUD_DAMAGE = "攻擊 ";
     public static final String HUD_PADDLE = "橫桿 ";
+    public static final String HUD_TOTAL = "累計 ";
     public static final String HUD_LAUNCH = "按空白鍵發射";
     public static final String GAME_OVER = "遊戲結束";
     public static final String RESULT_VICTORY = "勝利";
@@ -37,6 +38,7 @@ public final class AppText {
                 HUD_TIME,
                 HUD_DAMAGE,
                 HUD_PADDLE,
+                HUD_TOTAL,
                 HUD_LAUNCH,
                 GAME_OVER,
                 RESULT_VICTORY,

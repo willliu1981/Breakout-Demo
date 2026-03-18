@@ -500,6 +500,13 @@ public final class BreakoutWorld {
     }
 
     /**
+     * 取得白球目前速度向量。
+     */
+    public Vector2 getBallVelocity() {
+        return ballVelocity;
+    }
+
+    /**
      * 取得目前累積分數。
      */
     public int getScore() {

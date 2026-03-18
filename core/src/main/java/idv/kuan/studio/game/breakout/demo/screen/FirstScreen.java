@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -18,6 +19,7 @@ import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
 import idv.kuan.studio.game.breakout.demo.model.FallingItem;
 import idv.kuan.studio.game.breakout.demo.model.GameResult;
+import idv.kuan.studio.game.breakout.demo.persistence.ScoreRepository;
 import idv.kuan.studio.game.breakout.demo.ui.AppText;
 import idv.kuan.studio.game.breakout.demo.ui.FontSupport;
 import idv.kuan.studio.game.breakout.demo.world.BreakoutSceneLayout;
@@ -33,8 +35,13 @@ public final class FirstScreen implements Screen {
     private static final Color BALL_COLOR = Color.valueOf("fff0b3");
     private static final Color HUD_COLOR = Color.valueOf("d7f1ff");
     private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.55f);
+    private static final float HARD_STRIPE_SPACING = 22f;
+    private static final float HARD_STRIPE_WIDTH = 8f;
+    private static final int FLAME_PARTICLE_COUNT = 14;
+    private static final int MAX_CRACK_SEGMENTS = 5;
 
     private final Main game;
+    private final ScoreRepository scoreRepository;
     private final BreakoutSceneLayout layout;
     private final SpaceBackground background;
     private final BreakoutWorld world;
@@ -45,12 +52,14 @@ public final class FirstScreen implements Screen {
     private final ShapeRenderer shapeRenderer;
     private final BitmapFont font;
     private final GlyphLayout glyphLayout;
+    private boolean resultRecorded;
 
     /**
      * 建立遊戲畫面所需的世界、音效與渲染資源。
      */
     public FirstScreen(Main game) {
         this.game = game;
+        scoreRepository = game.getScoreRepository();
         layout = new BreakoutSceneLayout();
         background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight());
         world = new BreakoutWorld(layout);
@@ -68,6 +77,7 @@ public final class FirstScreen implements Screen {
      */
     private void updateWorld(float delta) {
         if (world.isGameOver()) {
+            recordFinishedScore();
             if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
                 game.showLobbyScreen();
             }
@@ -91,6 +101,17 @@ public final class FirstScreen implements Screen {
 
         world.update(delta, paddleDirection, touchX, Gdx.input.isKeyJustPressed(Input.Keys.SPACE));
         playPendingSounds();
+    }
+
+    /**
+     * 將已結束對局的分數累加到保存資料，且只記錄一次。
+     */
+    private void recordFinishedScore() {
+        if (resultRecorded) {
+            return;
+        }
+        scoreRepository.addScore(world.getScore());
+        resultRecorded = true;
     }
 
     /**
@@ -142,20 +163,49 @@ public final class FirstScreen implements Screen {
             shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
             if (brick.isHardMaterial()) {
                 shapeRenderer.setColor(brick.getSecondaryColor());
-                for (float offset = -bounds.height; offset < bounds.width; offset += 22f) {
-                    shapeRenderer.rectLine(
-                            bounds.x + offset,
-                            bounds.y,
-                            bounds.x + offset + bounds.height,
-                            bounds.y + bounds.height,
-                            8f
-                    );
+                for (float offset = -bounds.height; offset < bounds.width; offset += HARD_STRIPE_SPACING) {
+                    float stripeBaseX = bounds.x + offset;
+                    float startX = Math.max(bounds.x, stripeBaseX);
+                    float endX = Math.min(bounds.x + bounds.width, stripeBaseX + bounds.height);
+                    if (endX <= startX) {
+                        continue;
+                    }
+
+                    float startY = bounds.y + (startX - stripeBaseX);
+                    float endY = bounds.y + (endX - stripeBaseX);
+                    shapeRenderer.rectLine(startX, startY, endX, endY, HARD_STRIPE_WIDTH);
                 }
             }
             shapeRenderer.setColor(1f, 1f, 1f, 0.2f);
             shapeRenderer.rect(bounds.x, bounds.y + bounds.height - 8f, bounds.width, 8f);
+            renderBrickCracks(brick, bounds);
         }
         shapeRenderer.end();
+    }
+
+    /**
+     * 依照磚塊剩餘血量繪製碎裂痕跡。
+     */
+    private void renderBrickCracks(BrickBlock brick, Rectangle bounds) {
+        if (brick.getHitPoints() >= brick.getMaxHitPoints()) {
+            return;
+        }
+
+        float damageRatio = 1f - (brick.getHitPoints() / (float) brick.getMaxHitPoints());
+        int crackSegments = Math.max(1, Math.round(MAX_CRACK_SEGMENTS * damageRatio));
+        shapeRenderer.setColor(1f, 1f, 1f, 0.35f + 0.2f * damageRatio);
+
+        for (int index = 0; index < crackSegments; index++) {
+            float startX = bounds.x + bounds.width * (0.2f + 0.15f * index);
+            float startY = bounds.y + bounds.height * (0.8f - 0.12f * index);
+            float endX = startX + bounds.width * (0.08f + 0.05f * index);
+            float endY = startY - bounds.height * (0.3f + 0.07f * index);
+            shapeRenderer.rectLine(startX, startY, endX, endY, 2.5f);
+
+            float branchX = endX - bounds.width * 0.06f;
+            float branchY = endY + bounds.height * 0.08f;
+            shapeRenderer.rectLine(endX, endY, branchX, branchY, 1.8f);
+        }
     }
 
     /**
@@ -194,15 +244,51 @@ public final class FirstScreen implements Screen {
         );
 
         if (world.getCurrentBallDamage() > 1) {
-            shapeRenderer.setColor(1f, 0.45f, 0.1f, 0.2f);
-            shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius() * 2f);
-            shapeRenderer.setColor(1f, 0.7f, 0.2f, 0.28f);
-            shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y - 6f, world.getBallRadius() * 1.45f);
+            renderFlameTrail();
         }
 
         shapeRenderer.setColor(BALL_COLOR);
         shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius());
         shapeRenderer.end();
+    }
+
+    /**
+     * 繪製跟隨白球方向的火焰尾流粒子。
+     */
+    private void renderFlameTrail() {
+        Vector2 direction = new Vector2(world.getBallVelocity());
+        if (direction.isZero(0.001f)) {
+            direction.set(0f, 1f);
+        } else {
+            direction.nor();
+        }
+
+        Vector2 backward = new Vector2(direction).scl(-1f);
+        Vector2 side = new Vector2(-direction.y, direction.x);
+        float baseRadius = world.getBallRadius();
+        float elapsed = world.getElapsedTime();
+
+        shapeRenderer.setColor(1f, 0.48f, 0.12f, 0.18f);
+        shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, baseRadius * 2.1f);
+
+        for (int index = 0; index < FLAME_PARTICLE_COUNT; index++) {
+            float progress = (index + MathUtils.random()) / FLAME_PARTICLE_COUNT;
+            float distance = progress * (baseRadius * 8.5f);
+            float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (0.9f - progress * 0.55f);
+            float flicker = 0.8f + 0.2f * MathUtils.sin(elapsed * 18f + index * 1.7f);
+            float radius = (baseRadius * (0.95f - progress * 0.65f)) * flicker;
+            float alpha = 0.5f * (1f - progress);
+            float x = world.getBallCenter().x + backward.x * distance + side.x * lateralOffset;
+            float y = world.getBallCenter().y + backward.y * distance + side.y * lateralOffset;
+
+            shapeRenderer.setColor(1f, 0.42f + 0.25f * (1f - progress), 0.12f, alpha);
+            shapeRenderer.circle(x, y, Math.max(radius, 2f));
+
+            if (index < FLAME_PARTICLE_COUNT / 2) {
+                shapeRenderer.setColor(1f, 0.82f, 0.35f, alpha * 0.65f);
+                shapeRenderer.circle(x, y, Math.max(radius * 0.45f, 1f));
+            }
+        }
     }
 
     /**
@@ -214,6 +300,7 @@ public final class FirstScreen implements Screen {
         font.draw(batch, AppText.HUD_BALL + world.getCurrentBallCount() + "/" + world.getMaxBallCount(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
         font.draw(batch, AppText.HUD_DAMAGE + world.getCurrentBallDamage(), layout.getWallThickness() + 36f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_PADDLE + String.format("%.1fx", world.getCurrentPaddleScale()), layout.getWallThickness() + 36f, layout.getWallThickness() + 204f);
+        font.draw(batch, AppText.HUD_TOTAL + scoreRepository.getTotalScore(), layout.getWorldWidth() - 420f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_TIME + formatElapsedTime(world.getElapsedTime()), layout.getWorldWidth() - 420f, layout.getWallThickness() + 84f);
 
         if (!world.isBallLaunched() && !world.isGameOver()) {
@@ -254,6 +341,7 @@ public final class FirstScreen implements Screen {
         String resultText = world.getResult() == GameResult.VICTORY
                 ? AppText.RESULT_VICTORY
                 : AppText.RESULT_DEFEAT;
+        int totalScore = scoreRepository.getTotalScore();
         batch.begin();
         glyphLayout.setText(font, AppText.GAME_OVER);
         font.draw(batch, glyphLayout,
@@ -270,10 +358,15 @@ public final class FirstScreen implements Screen {
                 (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
                 layout.getWorldHeight() * 0.46f);
 
+        glyphLayout.setText(font, AppText.HUD_TOTAL + totalScore);
+        font.draw(batch, glyphLayout,
+                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
+                layout.getWorldHeight() * 0.42f);
+
         glyphLayout.setText(font, AppText.BACK_TO_LOBBY);
         font.draw(batch, glyphLayout,
                 (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
-                layout.getWorldHeight() * 0.4f);
+                layout.getWorldHeight() * 0.36f);
         batch.end();
     }
 
