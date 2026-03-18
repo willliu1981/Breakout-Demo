@@ -6,6 +6,9 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 
+/**
+ * 繪製遊戲共用的太空背景。
+ */
 public final class SpaceBackground {
     private static final Color BACKGROUND_TOP = Color.valueOf("091425");
     private static final Color BACKGROUND_BOTTOM = Color.valueOf("02050b");
@@ -18,6 +21,9 @@ public final class SpaceBackground {
     private final Array<Vector2> nebulas;
     private final Array<Float> nebulaSizes;
 
+    /**
+     * 依照場景大小預生成星空資料。
+     */
     public SpaceBackground(float worldWidth, float worldHeight) {
         this.worldWidth = worldWidth;
         this.worldHeight = worldHeight;
@@ -28,6 +34,9 @@ public final class SpaceBackground {
         initialize();
     }
 
+    /**
+     * 建立固定的星點與星雲位置。
+     */
     private void initialize() {
         for (int index = 0; index < STAR_COUNT; index++) {
             stars.add(new Vector2(MathUtils.random(worldWidth), MathUtils.random(worldHeight)));
@@ -43,6 +52,9 @@ public final class SpaceBackground {
         }
     }
 
+    /**
+     * 將太空背景繪製到畫面上。
+     */
     public void render(ShapeRenderer shapeRenderer) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.rect(0f, 0f, worldWidth, worldHeight,

@@ -6,16 +6,16 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
-/** First screen of the application. Displayed after the application is created. */
+/**
+ * 實際遊玩 Breakout 的主畫面。
+ */
 public class FirstScreen implements Screen {
     private static final Color WALL_COLOR = Color.valueOf("98c8ff");
     private static final Color PADDLE_COLOR = Color.valueOf("e8f5ff");
@@ -23,6 +23,7 @@ public class FirstScreen implements Screen {
     private static final Color HUD_COLOR = Color.valueOf("d7f1ff");
     private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.55f);
 
+    private final Main game;
     private final BreakoutSceneLayout layout;
     private final SpaceBackground background;
     private final BreakoutWorld world;
@@ -34,7 +35,11 @@ public class FirstScreen implements Screen {
     private final BitmapFont font;
     private final GlyphLayout glyphLayout;
 
-    public FirstScreen() {
+    /**
+     * 建立遊戲畫面與本局資源。
+     */
+    public FirstScreen(Main game) {
+        this.game = game;
         layout = new BreakoutSceneLayout();
         background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight());
         world = new BreakoutWorld(layout);
@@ -43,28 +48,22 @@ public class FirstScreen implements Screen {
         viewport = new FitViewport(layout.getWorldWidth(), layout.getWorldHeight(), camera);
         batch = new SpriteBatch();
         shapeRenderer = new ShapeRenderer();
-        font = createFont();
+        font = FontSupport.createFont(56, HUD_COLOR, AppText.getAllDisplayTexts());
         glyphLayout = new GlyphLayout();
-        font.setColor(HUD_COLOR);
     }
 
-    private BitmapFont createFont() {
-        FreeTypeFontGenerator generator =
-                new FreeTypeFontGenerator(Gdx.files.internal("font/SourceHanSansCN-Regular.otf"));
-        FreeTypeFontGenerator.FreeTypeFontParameter parameter =
-                new FreeTypeFontGenerator.FreeTypeFontParameter();
-        parameter.size = 56;
-        parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS
-                + "Breakout Demo\u5206\u6578\u91cd\u751f\u6309\u7a7a\u767d\u9375\u767c\u5c04\u904a\u6232\u7d50\u675f";
-        parameter.minFilter = Texture.TextureFilter.Linear;
-        parameter.magFilter = Texture.TextureFilter.Linear;
-
-        BitmapFont generatedFont = generator.generateFont(parameter);
-        generator.dispose();
-        return generatedFont;
-    }
-
+    /**
+     * 更新遊戲世界，並根據事件播放對應音效。
+     */
     private void updateWorld(float delta) {
+        if (world.isGameOver()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+                game.showLobbyScreen();
+            }
+            playPendingSounds();
+            return;
+        }
+
         float paddleDirection = 0f;
         if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
             paddleDirection -= 1f;
@@ -80,15 +79,30 @@ public class FirstScreen implements Screen {
         }
 
         world.update(delta, paddleDirection, touchX, Gdx.input.isKeyJustPressed(Input.Keys.SPACE));
+        playPendingSounds();
+    }
 
+    /**
+     * 播放本幀累積的遊戲事件音效。
+     */
+    private void playPendingSounds() {
         if (world.consumeBounceEvent()) {
             audio.playBounce();
         }
         if (world.consumeMissEvent()) {
             audio.playMiss();
         }
+        if (world.consumeVictoryEvent()) {
+            audio.playVictory();
+        }
+        if (world.consumeDefeatEvent()) {
+            audio.playDefeat();
+        }
     }
 
+    /**
+     * 繪製牆壁。
+     */
     private void renderWalls() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(WALL_COLOR);
@@ -103,6 +117,9 @@ public class FirstScreen implements Screen {
         shapeRenderer.end();
     }
 
+    /**
+     * 繪製剩餘磚塊。
+     */
     private void renderBricks() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (BrickBlock brick : world.getBricks()) {
@@ -114,6 +131,9 @@ public class FirstScreen implements Screen {
         shapeRenderer.end();
     }
 
+    /**
+     * 繪製橫桿與球。
+     */
     private void renderPaddleAndBall() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(PADDLE_COLOR);
@@ -135,14 +155,17 @@ public class FirstScreen implements Screen {
         shapeRenderer.end();
     }
 
+    /**
+     * 繪製遊戲中 HUD：分數、白球數與經過時間。
+     */
     private void renderHud() {
         batch.begin();
-        font.draw(batch, "Breakout Demo", layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
-        font.draw(batch, "\u5206\u6578 " + world.getScore(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
-        font.draw(batch, "\u91cd\u751f " + world.getRespawnsRemaining(), layout.getWorldWidth() - 320f, layout.getWallThickness() + 84f);
+        font.draw(batch, AppText.HUD_SCORE + world.getScore(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
+        font.draw(batch, AppText.HUD_BALL + world.getCurrentBallCount() + "/" + world.getMaxBallCount(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
+        font.draw(batch, AppText.HUD_TIME + formatElapsedTime(world.getElapsedTime()), layout.getWorldWidth() - 420f, layout.getWallThickness() + 84f);
 
         if (!world.isBallLaunched() && !world.isGameOver()) {
-            glyphLayout.setText(font, "\u6309\u7a7a\u767d\u9375\u767c\u5c04");
+            glyphLayout.setText(font, AppText.HUD_LAUNCH);
             font.draw(
                     batch,
                     glyphLayout,
@@ -153,6 +176,19 @@ public class FirstScreen implements Screen {
         batch.end();
     }
 
+    /**
+     * 將經過秒數格式化為 MM:SS。
+     */
+    private String formatElapsedTime(float elapsedSeconds) {
+        int totalSeconds = (int) elapsedSeconds;
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        return String.format("%02d:%02d", minutes, seconds);
+    }
+
+    /**
+     * 繪製遊戲結束遮罩與結果文字。
+     */
     private void renderGameOverOverlay() {
         if (!world.isGameOver()) {
             return;
@@ -163,14 +199,35 @@ public class FirstScreen implements Screen {
         shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
         shapeRenderer.end();
 
-        glyphLayout.setText(font, "\u904a\u6232\u7d50\u675f");
+        String resultText = world.getResult() == GameResult.VICTORY
+                ? AppText.RESULT_VICTORY
+                : AppText.RESULT_DEFEAT;
         batch.begin();
-        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.55f);
-        glyphLayout.setText(font, "\u5206\u6578 " + world.getScore());
-        font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, layout.getWorldHeight() * 0.5f);
+        glyphLayout.setText(font, AppText.GAME_OVER);
+        font.draw(batch, glyphLayout,
+                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
+                layout.getWorldHeight() * 0.58f);
+
+        glyphLayout.setText(font, resultText);
+        font.draw(batch, glyphLayout,
+                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
+                layout.getWorldHeight() * 0.52f);
+
+        glyphLayout.setText(font, AppText.TOTAL_SCORE + world.getScore());
+        font.draw(batch, glyphLayout,
+                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
+                layout.getWorldHeight() * 0.46f);
+
+        glyphLayout.setText(font, AppText.BACK_TO_LOBBY);
+        font.draw(batch, glyphLayout,
+                (layout.getWorldWidth() - glyphLayout.width) * 0.5f,
+                layout.getWorldHeight() * 0.4f);
         batch.end();
     }
 
+    /**
+     * 初始化攝影機與 viewport。
+     */
     @Override
     public void show() {
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
@@ -178,6 +235,9 @@ public class FirstScreen implements Screen {
         camera.update();
     }
 
+    /**
+     * 更新與繪製每一幀畫面。
+     */
     @Override
     public void render(float delta) {
         updateWorld(delta);
@@ -199,23 +259,38 @@ public class FirstScreen implements Screen {
         renderGameOverOverlay();
     }
 
+    /**
+     * 視窗尺寸改變時更新 viewport。
+     */
     @Override
     public void resize(int width, int height) {
         viewport.update(width, height, true);
     }
 
+    /**
+     * 暫停時不需要額外處理。
+     */
     @Override
     public void pause() {
     }
 
+    /**
+     * 恢復時不需要額外處理。
+     */
     @Override
     public void resume() {
     }
 
+    /**
+     * 隱藏時不需要額外處理。
+     */
     @Override
     public void hide() {
     }
 
+    /**
+     * 釋放遊戲畫面資源。
+     */
     @Override
     public void dispose() {
         audio.dispose();

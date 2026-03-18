@@ -7,6 +7,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
 
+/**
+ * 集中管理遊戲與視窗設定值。
+ */
 public final class AppConfig {
     private static final String CONFIG_PATH = "data/config/app.properties";
     private static final Properties PROPERTIES = loadProperties();
@@ -31,9 +34,15 @@ public final class AppConfig {
     public static final float PADDLE_SPEED = getFloat("game.paddleSpeed", 1600f);
     public static final float LAUNCH_ANGLE_LIMIT = getFloat("game.launchAngleLimit", 45f);
 
+    /**
+     * 隱藏建構子，避免被誤建立實例。
+     */
     private AppConfig() {
     }
 
+    /**
+     * 讀取根目錄下的設定檔。
+     */
     private static Properties loadProperties() {
         Properties properties = new Properties();
         Path path = Paths.get(CONFIG_PATH);
@@ -49,10 +58,16 @@ public final class AppConfig {
         return properties;
     }
 
+    /**
+     * 取得字串設定，若不存在則回傳預設值。
+     */
     private static String getString(String key, String defaultValue) {
         return PROPERTIES.getProperty(key, defaultValue);
     }
 
+    /**
+     * 取得整數設定，若不存在則回傳預設值。
+     */
     private static int getInt(String key, int defaultValue) {
         String value = PROPERTIES.getProperty(key);
         if (value == null) {
@@ -66,6 +81,9 @@ public final class AppConfig {
         }
     }
 
+    /**
+     * 取得浮點數設定，若不存在則回傳預設值。
+     */
     private static float getFloat(String key, float defaultValue) {
         String value = PROPERTIES.getProperty(key);
         if (value == null) {

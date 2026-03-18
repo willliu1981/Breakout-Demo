@@ -4,6 +4,9 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 
+/**
+ * 負責計算場景尺寸、磚塊排列與初始物件位置。
+ */
 public final class BreakoutSceneLayout {
     private final float worldWidth;
     private final float worldHeight;
@@ -13,6 +16,9 @@ public final class BreakoutSceneLayout {
     private final float paddleBottom;
     private final float ballDiameter;
 
+    /**
+     * 依照設定建立固定版面資料。
+     */
     public BreakoutSceneLayout() {
         worldWidth = AppConfig.WINDOW_WIDTH;
         worldHeight = AppConfig.WINDOW_HEIGHT;
@@ -23,22 +29,29 @@ public final class BreakoutSceneLayout {
         ballDiameter = paddleWidth * AppConfig.BALL_SIZE_RATIO_TO_PADDLE;
     }
 
+    /** 取得場景寬度。 */
     public float getWorldWidth() {
         return worldWidth;
     }
 
+    /** 取得場景高度。 */
     public float getWorldHeight() {
         return worldHeight;
     }
 
+    /** 取得牆壁厚度。 */
     public float getWallThickness() {
         return wallThickness;
     }
 
+    /** 取得球體直徑。 */
     public float getBallDiameter() {
         return ballDiameter;
     }
 
+    /**
+     * 產生所有磚塊的碰撞範圍。
+     */
     public Array<Rectangle> createBrickBounds() {
         Array<Rectangle> bricks = new Array<>();
         float brickAreaWidth = worldWidth - wallThickness * 2f - AppConfig.BRICK_SIDE_MARGIN * 2f;
@@ -57,6 +70,9 @@ public final class BreakoutSceneLayout {
         return bricks;
     }
 
+    /**
+     * 建立底部橫桿的初始位置。
+     */
     public Rectangle createInitialPaddle() {
         return new Rectangle(
                 (worldWidth - paddleWidth) * 0.5f,
@@ -66,6 +82,9 @@ public final class BreakoutSceneLayout {
         );
     }
 
+    /**
+     * 讓球停在橫桿正上方，作為待發射或重生位置。
+     */
     public Vector2 createBallAbovePaddle(Rectangle paddleBounds) {
         return new Vector2(
                 paddleBounds.x + paddleBounds.width * 0.5f,
