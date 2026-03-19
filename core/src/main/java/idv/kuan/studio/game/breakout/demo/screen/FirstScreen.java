@@ -36,7 +36,7 @@ public final class FirstScreen implements Screen {
     private static final Color PADDLE_COLOR = Color.valueOf("e8f5ff");
     private static final Color BALL_COLOR = Color.valueOf("fff0b3");
     private static final Color HUD_COLOR = Color.valueOf("d7f1ff");
-    private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.48f);
+    private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.2f);
     private static final float HARD_STRIPE_SPACING = 22f;
     private static final float HARD_STRIPE_WIDTH = 8f;
     private static final int FLAME_PARTICLE_COUNT = 14;
@@ -71,7 +71,7 @@ public final class FirstScreen implements Screen {
         layout = new BreakoutSceneLayout();
         background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight());
         world = new BreakoutWorld(layout, level);
-        audio = new BreakoutAudio();
+        audio = game.getAudio();
         camera = new OrthographicCamera();
         viewport = new FitViewport(layout.getWorldWidth(), layout.getWorldHeight(), camera);
         batch = new SpriteBatch();
@@ -428,9 +428,9 @@ public final class FirstScreen implements Screen {
             return;
         }
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(0f, 0f, 0f, 0.42f);
+        shapeRenderer.setColor(0f, 0f, 0f, 0.18f);
         shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
-        shapeRenderer.setColor(0.11f, 0.18f, 0.24f, 0.8f);
+        shapeRenderer.setColor(0.11f, 0.18f, 0.24f, 0.45f);
         shapeRenderer.rect(layout.getWorldWidth() * 0.5f - 320f, layout.getWorldHeight() * 0.28f, 640f, 520f);
         shapeRenderer.setColor(Color.valueOf("7fc7ff"));
         shapeRenderer.rect(resumeButtonBounds.x, resumeButtonBounds.y, resumeButtonBounds.width, resumeButtonBounds.height);
@@ -490,7 +490,6 @@ public final class FirstScreen implements Screen {
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
         camera.position.set(layout.getWorldWidth() * 0.5f, layout.getWorldHeight() * 0.5f, 0f);
         camera.update();
-        audio.startBackgroundMusic();
     }
 
     /**
@@ -544,7 +543,6 @@ public final class FirstScreen implements Screen {
      * ???恍?????皞?     */
     @Override
     public void dispose() {
-        audio.dispose();
         shapeRenderer.dispose();
         batch.dispose();
         font.dispose();

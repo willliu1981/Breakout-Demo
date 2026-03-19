@@ -84,8 +84,16 @@ public final class BreakoutAudio {
     }
 
     /**
+     * 停止背景音樂，避免離開遊戲畫面後仍持續播放。
+     */
+    public void stopBackgroundMusic() {
+        backgroundMusic.stop();
+    }
+
+    /**
      * ?????皞??踹?閮擃??唾?鞈?瘣拇???     */
     public void dispose() {
+        stopBackgroundMusic();
         bounceSound.dispose();
         missSound.dispose();
         pickupLifeSound.dispose();

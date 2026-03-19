@@ -11,7 +11,7 @@ public final class SpaceBackground {
     private static final Color BACKGROUND_TOP = Color.valueOf("0a1730");
     private static final Color BACKGROUND_MIDDLE = Color.valueOf("071121");
     private static final Color BACKGROUND_BOTTOM = Color.valueOf("02050b");
-    private static final int STAR_COUNT = 112;
+    private static final int STAR_COUNT = 56;
     private static final float STAR_MIN_ALPHA = 0f;
     private static final float STAR_MAX_ALPHA = 1f;
     private static final Color[] PLANET_COLORS = {
@@ -58,7 +58,7 @@ public final class SpaceBackground {
         for (int index = 0; index < STAR_COUNT; index++) {
             float x = MathUtils.random(10f, worldWidth - 10f);
             float y = MathUtils.random(10f, worldHeight - 10f);
-            float size = MathUtils.random(1.4f, 4.8f);
+            float size = MathUtils.random(0.7f, 2.4f);
             float alpha = MathUtils.random(0.3f, 0.92f);
             boolean twinkles = MathUtils.randomBoolean(0.72f);
             float twinkleStrength = twinkles ? MathUtils.random(0.22f, 0.82f) : 0f;
@@ -216,14 +216,19 @@ public final class SpaceBackground {
         for (Meteor meteor : meteors) {
             float tailStepX = meteor.direction.x * meteor.length;
             float tailStepY = meteor.direction.y * meteor.length;
-            int segments = 6;
+            int segments = 8;
             for (int index = 1; index <= segments; index++) {
                 float progress = index / (float) segments;
+                float freshness = 1f - progress;
                 float x = meteor.position.x - tailStepX * progress;
                 float y = meteor.position.y - tailStepY * progress;
-                float freshness = 1f - progress;
-                float radius = meteor.headRadius * (0.2f + freshness * 0.8f);
-                float alpha = 0.02f + freshness * 0.22f;
+                float burst = MathUtils.sin(elapsedTime * meteor.emissionSpeed + meteor.emissionPhase + index * 1.37f) * 0.5f + 0.5f;
+                if (burst < meteor.emissionThreshold) {
+                    continue;
+                }
+                float emissionStrength = (burst - meteor.emissionThreshold) / (1f - meteor.emissionThreshold);
+                float radius = meteor.headRadius * (0.18f + freshness * 0.82f) * (0.78f + emissionStrength * 0.38f);
+                float alpha = (0.015f + freshness * 0.2f) * (0.45f + emissionStrength * 0.55f);
                 shapeRenderer.setColor(0.82f, 0.92f, 1f, alpha);
                 shapeRenderer.circle(x, y, radius);
             }
@@ -246,7 +251,19 @@ public final class SpaceBackground {
         float speed = MathUtils.random(AppConfig.BACKGROUND_MENU_METEOR_SPEED_MIN, AppConfig.BACKGROUND_MENU_METEOR_SPEED_MAX);
         float length = MathUtils.random(AppConfig.BACKGROUND_MENU_METEOR_LENGTH_MIN, AppConfig.BACKGROUND_MENU_METEOR_LENGTH_MAX);
         float headRadius = MathUtils.random(3.5f, 6.8f);
-        return new Meteor(new Vector2(startX, startY), new Vector2(direction).scl(speed), direction, length, headRadius);
+        float emissionPhase = MathUtils.random(0f, MathUtils.PI2);
+        float emissionSpeed = MathUtils.random(7f, 12f);
+        float emissionThreshold = MathUtils.random(0.5f, 0.72f);
+        return new Meteor(
+                new Vector2(startX, startY),
+                new Vector2(direction).scl(speed),
+                direction,
+                length,
+                headRadius,
+                emissionPhase,
+                emissionSpeed,
+                emissionThreshold
+        );
     }
 
     private static final class Star {
@@ -320,13 +337,28 @@ public final class SpaceBackground {
         private final Vector2 direction;
         private final float length;
         private final float headRadius;
+        private final float emissionPhase;
+        private final float emissionSpeed;
+        private final float emissionThreshold;
 
-        private Meteor(Vector2 position, Vector2 velocity, Vector2 direction, float length, float headRadius) {
+        private Meteor(
+                Vector2 position,
+                Vector2 velocity,
+                Vector2 direction,
+                float length,
+                float headRadius,
+                float emissionPhase,
+                float emissionSpeed,
+                float emissionThreshold
+        ) {
             this.position = position;
             this.velocity = velocity;
             this.direction = direction;
             this.length = length;
             this.headRadius = headRadius;
+            this.emissionPhase = emissionPhase;
+            this.emissionSpeed = emissionSpeed;
+            this.emissionThreshold = emissionThreshold;
         }
     }
 }

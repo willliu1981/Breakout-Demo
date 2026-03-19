@@ -1,6 +1,7 @@
 package idv.kuan.studio.game.breakout.demo;
 
 import com.badlogic.gdx.Game;
+import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
 import idv.kuan.studio.game.breakout.demo.model.GameLevel;
 import idv.kuan.studio.game.breakout.demo.persistence.ScoreRepository;
 import idv.kuan.studio.game.breakout.demo.screen.FirstScreen;
@@ -12,6 +13,7 @@ import idv.kuan.studio.game.breakout.demo.screen.LobbyScreen;
  */
 public class Main extends Game {
     private ScoreRepository scoreRepository;
+    private BreakoutAudio audio;
 
     /**
      * 啟動時先進入大廳。
@@ -19,6 +21,7 @@ public class Main extends Game {
     @Override
     public void create() {
         scoreRepository = new ScoreRepository();
+        audio = new BreakoutAudio();
         showLobbyScreen();
     }
 
@@ -26,6 +29,7 @@ public class Main extends Game {
      * 切換到大廳畫面。
      */
     public void showLobbyScreen() {
+        restartBackgroundMusic();
         setScreen(new LobbyScreen(this));
     }
 
@@ -33,6 +37,7 @@ public class Main extends Game {
      * 切換到關卡選擇畫面。
      */
     public void showLevelSelectScreen() {
+        restartBackgroundMusic();
         setScreen(new LevelSelectScreen(this));
     }
 
@@ -40,6 +45,7 @@ public class Main extends Game {
      * 切換到指定關卡的遊戲畫面。
      */
     public void showGameScreen(GameLevel level) {
+        restartBackgroundMusic();
         setScreen(new FirstScreen(this, level));
     }
 
@@ -48,5 +54,22 @@ public class Main extends Game {
      */
     public ScoreRepository getScoreRepository() {
         return scoreRepository;
+    }
+
+    public BreakoutAudio getAudio() {
+        return audio;
+    }
+
+    private void restartBackgroundMusic() {
+        audio.stopBackgroundMusic();
+        audio.startBackgroundMusic();
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        if (audio != null) {
+            audio.dispose();
+        }
     }
 }
