@@ -14,6 +14,13 @@ public final class SpaceBackground {
     private static final int STAR_COUNT = 112;
     private static final float STAR_MIN_ALPHA = 0f;
     private static final float STAR_MAX_ALPHA = 1f;
+    private static final Color[] PLANET_COLORS = {
+            Color.valueOf("4d6cb5"),
+            Color.valueOf("6b5ab4"),
+            Color.valueOf("4c88c4"),
+            Color.valueOf("5d79c2"),
+            Color.valueOf("5765b5")
+    };
 
     private final float worldWidth;
     private final float worldHeight;
@@ -60,14 +67,31 @@ public final class SpaceBackground {
             stars.add(new Star(x, y, size, alpha, twinkleStrength, twinkleSpeed, twinklePhase));
         }
 
-        float orbitCenterX = worldWidth * 0.5f;
-        float orbitCenterY = worldHeight * 0.48f;
-        planets.add(new Planet(orbitCenterX, orbitCenterY, worldWidth * 0.11f * planetScale, Color.valueOf("4d6cb5"), 0.92f,
-                worldWidth * 0.38f, worldHeight * 0.34f, 20f * AppConfig.BACKGROUND_PLANET_ORBIT_SPEED_SCALE, 210f, 0.52f));
-        planets.add(new Planet(orbitCenterX, orbitCenterY, worldWidth * 0.14f * planetScale, Color.valueOf("6b5ab4"), 0.82f,
-                worldWidth * 0.36f, worldHeight * 0.3f, 14f * AppConfig.BACKGROUND_PLANET_ORBIT_SPEED_SCALE, 28f, 0.5f));
-
+        initializePlanets();
         nextMeteorSpawnDelay = randomMeteorSpawnDelay();
+    }
+
+    private void initializePlanets() {
+        int minCount = Math.max(1, AppConfig.BACKGROUND_PLANET_COUNT_MIN);
+        int maxCount = Math.max(minCount, AppConfig.BACKGROUND_PLANET_COUNT_MAX);
+        int count = MathUtils.random(minCount, maxCount);
+        float orbitCenterX = worldWidth * 0.5f;
+        float orbitCenterY = worldHeight * 0.5f;
+
+        for (int index = 0; index < count; index++) {
+            float radius = worldWidth * MathUtils.random(0.08f, 0.14f) * planetScale;
+            float orbitRadiusX = worldWidth * MathUtils.random(0.22f, 0.42f);
+            float orbitRadiusY = worldHeight * MathUtils.random(0.18f, 0.38f);
+            float speed = MathUtils.random(10f, 24f) * AppConfig.BACKGROUND_PLANET_ORBIT_SPEED_SCALE;
+            if (MathUtils.randomBoolean()) {
+                speed *= -1f;
+            }
+            float phase = MathUtils.random(0f, 360f);
+            float alpha = MathUtils.random(0.78f, 0.94f);
+            float coreSize = MathUtils.random(0.46f, 0.56f);
+            Color color = PLANET_COLORS[index % PLANET_COLORS.length];
+            planets.add(new Planet(orbitCenterX, orbitCenterY, radius, color, alpha, orbitRadiusX, orbitRadiusY, speed, phase, coreSize));
+        }
     }
 
     public void update(float delta) {
@@ -139,43 +163,37 @@ public final class SpaceBackground {
     }
 
     private void renderPlanets(ShapeRenderer shapeRenderer) {
-        Planet first = planets.get(0);
-        Planet second = planets.get(1);
-        float firstDepth = getPlanetDepth(first);
-        float secondDepth = getPlanetDepth(second);
-        if (firstDepth <= secondDepth) {
-            renderPlanet(shapeRenderer, first);
-            renderPlanet(shapeRenderer, second);
-            return;
+        Array<PlanetRenderState> states = new Array<>(planets.size);
+        for (Planet planet : planets) {
+            Vector2 center = getPlanetPosition(planet);
+            float nearFactor = getPlanetNearFactor(center.y);
+            float bodyRadius = planet.radius * (AppConfig.BACKGROUND_PLANET_FRONT_SCALE_MIN
+                    + AppConfig.BACKGROUND_PLANET_FRONT_SCALE_RANGE * nearFactor);
+            states.add(new PlanetRenderState(planet, center.x, center.y, nearFactor, bodyRadius));
         }
-        renderPlanet(shapeRenderer, second);
-        renderPlanet(shapeRenderer, first);
+
+        states.sort((left, right) -> Float.compare(right.centerY, left.centerY));
+        for (PlanetRenderState state : states) {
+            renderPlanet(shapeRenderer, state);
+        }
     }
 
-    private float getPlanetDepth(Planet planet) {
-        return MathUtils.sin(getPlanetAngleRadians(planet));
+    private float getPlanetNearFactor(float centerY) {
+        return MathUtils.clamp(1f - (centerY / worldHeight), 0f, 1f);
     }
 
-    private float getPlanetAngleRadians(Planet planet) {
-        float angleDegrees = elapsedTime * planet.orbitSpeedDegrees + planet.orbitPhaseDegrees;
-        return angleDegrees * MathUtils.degreesToRadians;
-    }
-
-    private void renderPlanet(ShapeRenderer shapeRenderer, Planet planet) {
-        Vector2 center = getPlanetPosition(planet);
-        float depth = getPlanetDepth(planet);
-        float nearFactor = 0.5f + 0.5f * depth;
-        float bodyRadius = planet.radius * (AppConfig.BACKGROUND_PLANET_FRONT_SCALE_MIN
-                + AppConfig.BACKGROUND_PLANET_FRONT_SCALE_RANGE * nearFactor);
-        float coreRadius = bodyRadius * planet.coreSize;
-        shapeRenderer.setColor(planet.color.r * 0.28f, planet.color.g * 0.34f, planet.color.b * 0.5f, 0.1f + 0.08f * nearFactor);
-        shapeRenderer.circle(center.x, center.y, bodyRadius * 1.42f);
-        shapeRenderer.setColor(planet.color.r * 0.74f, planet.color.g * 0.82f, planet.color.b * 1.04f, planet.alpha * 0.96f);
-        shapeRenderer.circle(center.x, center.y, bodyRadius);
-        shapeRenderer.setColor(planet.color.r, planet.color.g, planet.color.b, planet.alpha);
-        shapeRenderer.circle(center.x, center.y, bodyRadius * 0.76f);
+    private void renderPlanet(ShapeRenderer shapeRenderer, PlanetRenderState state) {
+        float coreRadius = state.bodyRadius * state.planet.coreSize;
+        shapeRenderer.setColor(state.planet.color.r * 0.28f, state.planet.color.g * 0.34f, state.planet.color.b * 0.5f,
+                0.08f + 0.12f * state.nearFactor);
+        shapeRenderer.circle(state.centerX, state.centerY, state.bodyRadius * 1.42f);
+        shapeRenderer.setColor(state.planet.color.r * 0.74f, state.planet.color.g * 0.82f, state.planet.color.b * 1.04f,
+                state.planet.alpha * (0.86f + 0.12f * state.nearFactor));
+        shapeRenderer.circle(state.centerX, state.centerY, state.bodyRadius);
+        shapeRenderer.setColor(state.planet.color.r, state.planet.color.g, state.planet.color.b, state.planet.alpha);
+        shapeRenderer.circle(state.centerX, state.centerY, state.bodyRadius * 0.76f);
         shapeRenderer.setColor(1f, 1f, 1f, 0.94f);
-        shapeRenderer.circle(center.x - bodyRadius * 0.22f, center.y + bodyRadius * 0.18f, coreRadius);
+        shapeRenderer.circle(state.centerX - state.bodyRadius * 0.22f, state.centerY + state.bodyRadius * 0.18f, coreRadius);
     }
 
     private Vector2 getPlanetPosition(Planet planet) {
@@ -186,6 +204,11 @@ public final class SpaceBackground {
         return tmpPosition;
     }
 
+    private float getPlanetAngleRadians(Planet planet) {
+        float angleDegrees = elapsedTime * planet.orbitSpeedDegrees + planet.orbitPhaseDegrees;
+        return angleDegrees * MathUtils.degreesToRadians;
+    }
+
     private void renderMeteors(ShapeRenderer shapeRenderer) {
         if (!showMeteors) {
             return;
@@ -194,12 +217,13 @@ public final class SpaceBackground {
             float tailStepX = meteor.direction.x * meteor.length;
             float tailStepY = meteor.direction.y * meteor.length;
             int segments = 6;
-            for (int index = segments; index >= 1; index--) {
+            for (int index = 1; index <= segments; index++) {
                 float progress = index / (float) segments;
                 float x = meteor.position.x - tailStepX * progress;
                 float y = meteor.position.y - tailStepY * progress;
-                float radius = meteor.headRadius * progress;
-                float alpha = 0.06f + 0.16f * progress;
+                float freshness = 1f - progress;
+                float radius = meteor.headRadius * (0.2f + freshness * 0.8f);
+                float alpha = 0.02f + freshness * 0.22f;
                 shapeRenderer.setColor(0.82f, 0.92f, 1f, alpha);
                 shapeRenderer.circle(x, y, radius);
             }
@@ -274,6 +298,22 @@ public final class SpaceBackground {
         }
     }
 
+    private static final class PlanetRenderState {
+        private final Planet planet;
+        private final float centerX;
+        private final float centerY;
+        private final float nearFactor;
+        private final float bodyRadius;
+
+        private PlanetRenderState(Planet planet, float centerX, float centerY, float nearFactor, float bodyRadius) {
+            this.planet = planet;
+            this.centerX = centerX;
+            this.centerY = centerY;
+            this.nearFactor = nearFactor;
+            this.bodyRadius = bodyRadius;
+        }
+    }
+
     private static final class Meteor {
         private final Vector2 position;
         private final Vector2 velocity;
@@ -290,4 +330,3 @@ public final class SpaceBackground {
         }
     }
 }
-

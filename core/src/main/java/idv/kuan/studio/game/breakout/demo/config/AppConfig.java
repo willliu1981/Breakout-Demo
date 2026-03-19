@@ -27,6 +27,8 @@ public final class AppConfig {
     public static final float BACKGROUND_PLANET_FRONT_SCALE_MIN = getFloat("background.planet.frontScaleMin", 0.62f);
     public static final float BACKGROUND_PLANET_FRONT_SCALE_RANGE = getFloat("background.planet.frontScaleRange", 0.6f);
     public static final float BACKGROUND_PLANET_ORBIT_SPEED_SCALE = getFloat("background.planet.orbitSpeedScale", 0.05f);
+    public static final int BACKGROUND_PLANET_COUNT_MIN = getInt("background.planet.countMin", 1);
+    public static final int BACKGROUND_PLANET_COUNT_MAX = getInt("background.planet.countMax", 5);
     public static final float BACKGROUND_MENU_PLANET_SCALE = getFloat("background.menu.planetScale", 0.5f);
     public static final float BACKGROUND_MENU_METEOR_INTERVAL_MIN = getFloat("background.menu.meteorIntervalMin", 5f);
     public static final float BACKGROUND_MENU_METEOR_INTERVAL_MAX = getFloat("background.menu.meteorIntervalMax", 10f);
@@ -83,4 +85,3 @@ public final class AppConfig {
         }
     }
 }
-
