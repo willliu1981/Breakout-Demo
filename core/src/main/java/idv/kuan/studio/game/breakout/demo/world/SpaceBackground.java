@@ -106,7 +106,11 @@ public final class SpaceBackground {
         shapeRenderer.rect(0f, 0f, worldWidth, worldHeight,
                 BACKGROUND_BOTTOM, BACKGROUND_BOTTOM, BACKGROUND_TOP, BACKGROUND_TOP);
         shapeRenderer.setColor(BACKGROUND_MIDDLE);
-        shapeRenderer.rect(0f, worldHeight * 0.2f, worldWidth, worldHeight * 0.45f);
+        if (showMeteors) {
+            shapeRenderer.rect(0f, 0f, worldWidth, worldHeight * 0.65f);
+        } else {
+            shapeRenderer.rect(0f, worldHeight * 0.2f, worldWidth, worldHeight * 0.45f);
+        }
         renderStars(shapeRenderer);
         renderPlanets(shapeRenderer);
         renderMeteors(shapeRenderer);
