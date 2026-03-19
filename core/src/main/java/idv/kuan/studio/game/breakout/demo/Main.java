@@ -12,8 +12,14 @@ import idv.kuan.studio.game.breakout.demo.screen.LobbyScreen;
  * 遊戲進入點，負責畫面切換。
  */
 public class Main extends Game {
+    private enum ScreenAudioMode {
+        MENU,
+        GAMEPLAY
+    }
+
     private ScoreRepository scoreRepository;
     private BreakoutAudio audio;
+    private ScreenAudioMode currentAudioMode;
 
     /**
      * 啟動時先進入大廳。
@@ -29,7 +35,7 @@ public class Main extends Game {
      * 切換到大廳畫面。
      */
     public void showLobbyScreen() {
-        restartBackgroundMusic();
+        ensureBackgroundMusic(ScreenAudioMode.MENU);
         setScreen(new LobbyScreen(this));
     }
 
@@ -37,7 +43,7 @@ public class Main extends Game {
      * 切換到關卡選擇畫面。
      */
     public void showLevelSelectScreen() {
-        restartBackgroundMusic();
+        ensureBackgroundMusic(ScreenAudioMode.MENU);
         setScreen(new LevelSelectScreen(this));
     }
 
@@ -45,7 +51,7 @@ public class Main extends Game {
      * 切換到指定關卡的遊戲畫面。
      */
     public void showGameScreen(GameLevel level) {
-        restartBackgroundMusic();
+        ensureBackgroundMusic(ScreenAudioMode.GAMEPLAY);
         setScreen(new FirstScreen(this, level));
     }
 
@@ -60,8 +66,11 @@ public class Main extends Game {
         return audio;
     }
 
-    private void restartBackgroundMusic() {
-        audio.stopBackgroundMusic();
+    private void ensureBackgroundMusic(ScreenAudioMode mode) {
+        if (currentAudioMode != mode) {
+            audio.stopBackgroundMusic();
+            currentAudioMode = mode;
+        }
         audio.startBackgroundMusic();
     }
 
@@ -71,5 +80,6 @@ public class Main extends Game {
         if (audio != null) {
             audio.dispose();
         }
+        currentAudioMode = null;
     }
 }
