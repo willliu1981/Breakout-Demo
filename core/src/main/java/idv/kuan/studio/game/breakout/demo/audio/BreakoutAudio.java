@@ -6,8 +6,7 @@ import com.badlogic.gdx.audio.Sound;
 import idv.kuan.studio.game.breakout.demo.model.ItemType;
 
 /**
- * 管理 Breakout 遊戲中使用的音效資源與播放控制。
- */
+ * 蝞∠? Breakout ?銝凋蝙?函??單?鞈???暹?嗚? */
 public final class BreakoutAudio {
     private static final String BOUNCE_SOUND_PATH = "audio/bounce.wav";
     private static final String MISS_SOUND_PATH = "audio/miss.wav";
@@ -28,8 +27,7 @@ public final class BreakoutAudio {
     private final Music backgroundMusic;
 
     /**
-     * 載入所有遊戲中會使用到的音效檔案。
-     */
+     * 頛????脖葉?蝙?典???獢?     */
     public BreakoutAudio() {
         bounceSound = Gdx.audio.newSound(Gdx.files.internal(BOUNCE_SOUND_PATH));
         missSound = Gdx.audio.newSound(Gdx.files.internal(MISS_SOUND_PATH));
@@ -40,26 +38,23 @@ public final class BreakoutAudio {
         defeatSound = Gdx.audio.newSound(Gdx.files.internal(DEFEAT_SOUND_PATH));
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal(BGM_PATH));
         backgroundMusic.setLooping(true);
-        backgroundMusic.setVolume(0.6f);
+        backgroundMusic.setVolume(1f);
     }
 
     /**
-     * 播放白球撞擊物體時的音效。
-     */
+     * ?剜?賜????拚????單???     */
     public void playBounce() {
         bounceSound.play(0.55f);
     }
 
     /**
-     * 播放白球落到底部時的音效。
-     */
+     * ?剜?賜??賢摨???單???     */
     public void playMiss() {
         missSound.play(0.7f);
     }
 
     /**
-     * 播放吃到道具時的音效。
-     */
+     * ?剜?????單???     */
     public void playPickup(ItemType itemType) {
         switch (itemType) {
             case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f);
@@ -69,22 +64,19 @@ public final class BreakoutAudio {
     }
 
     /**
-     * 播放勝利結算音效。
-     */
+     * ?剜?蝯??單???     */
     public void playVictory() {
         victorySound.play(0.8f);
     }
 
     /**
-     * 播放失敗結算音效。
-     */
+     * ?剜憭望?蝯??單???     */
     public void playDefeat() {
         defeatSound.play(0.8f);
     }
 
     /**
-     * 開始播放背景音樂並循環。
-     */
+     * ???剜??單?銝血儐?啜?     */
     public void startBackgroundMusic() {
         if (!backgroundMusic.isPlaying()) {
             backgroundMusic.play();
@@ -92,8 +84,7 @@ public final class BreakoutAudio {
     }
 
     /**
-     * 釋放所有音效資源，避免記憶體與音訊資源洩漏。
-     */
+     * ?????皞??踹?閮擃??唾?鞈?瘣拇???     */
     public void dispose() {
         bounceSound.dispose();
         missSound.dispose();

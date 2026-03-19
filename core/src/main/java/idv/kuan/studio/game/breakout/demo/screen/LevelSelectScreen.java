@@ -10,6 +10,8 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import idv.kuan.studio.game.breakout.demo.Main;
 import idv.kuan.studio.game.breakout.demo.config.AppConfig;
@@ -36,6 +38,7 @@ public final class LevelSelectScreen implements Screen {
     private final BitmapFont bodyFont;
     private final GlyphLayout glyphLayout;
     private final GameLevel[] levels;
+    private final Rectangle[] cardBounds;
     private int selectedIndex;
 
     public LevelSelectScreen(Main game) {
@@ -50,6 +53,10 @@ public final class LevelSelectScreen implements Screen {
         bodyFont = FontSupport.createFont(42, BODY_COLOR, AppText.getAllDisplayTexts());
         glyphLayout = new GlyphLayout();
         levels = GameLevel.values();
+        cardBounds = new Rectangle[levels.length];
+        for (int index = 0; index < levels.length; index++) {
+            cardBounds[index] = new Rectangle();
+        }
     }
 
     private void handleInput() {
@@ -71,6 +78,20 @@ public final class LevelSelectScreen implements Screen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
             game.showGameScreen(levels[selectedIndex]);
         }
+        if (Gdx.input.justTouched()) {
+            Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+            for (int index = 0; index < cardBounds.length; index++) {
+                if (!cardBounds[index].contains(pointer)) {
+                    continue;
+                }
+                if (selectedIndex == index) {
+                    game.showGameScreen(levels[index]);
+                } else {
+                    selectedIndex = index;
+                }
+                return;
+            }
+        }
     }
 
     private void renderCards() {
@@ -83,6 +104,7 @@ public final class LevelSelectScreen implements Screen {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (int index = 0; index < levels.length; index++) {
             float x = startX + index * (cardWidth + gap);
+            cardBounds[index].set(x, y, cardWidth, cardHeight);
             shapeRenderer.setColor(index == selectedIndex ? CARD_ACTIVE : CARD_COLOR);
             shapeRenderer.rect(x, y, cardWidth, cardHeight);
             shapeRenderer.setColor(1f, 1f, 1f, index == selectedIndex ? 0.22f : 0.12f);

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <gameplay>
     <!-- 磚塊列數：為了方便測試先縮減為 1 行 -->
     <brickRows>4</brickRows>
@@ -31,7 +31,7 @@
     <itemFallSpeed>720</itemFallSpeed>
 
     <!-- 道具尺寸 -->
-    <itemSize>52</itemSize>
+    <itemSize>104</itemSize>
 
     <!-- 第二關磚塊總數 -->
     <levelTwoBrickCount>40</levelTwoBrickCount>

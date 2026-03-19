@@ -30,14 +30,13 @@ import idv.kuan.studio.game.breakout.demo.world.BreakoutWorld;
 import idv.kuan.studio.game.breakout.demo.world.SpaceBackground;
 
 /**
- * 負責主遊戲畫面的更新、渲染與輸入處理。
- */
+ * 鞎痊銝駁??脩?Ｙ??湔?葡??頛詨???? */
 public final class FirstScreen implements Screen {
     private static final Color WALL_COLOR = Color.valueOf("98c8ff");
     private static final Color PADDLE_COLOR = Color.valueOf("e8f5ff");
     private static final Color BALL_COLOR = Color.valueOf("fff0b3");
     private static final Color HUD_COLOR = Color.valueOf("d7f1ff");
-    private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.55f);
+    private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.48f);
     private static final float HARD_STRIPE_SPACING = 22f;
     private static final float HARD_STRIPE_WIDTH = 8f;
     private static final int FLAME_PARTICLE_COUNT = 14;
@@ -64,8 +63,7 @@ public final class FirstScreen implements Screen {
     private boolean resultRecorded;
 
     /**
-     * 建立遊戲畫面所需的世界、音效與渲染資源。
-     */
+     * 撱箇???恍???????皜脫?鞈???     */
     public FirstScreen(Main game, GameLevel level) {
         this.game = game;
         this.level = level;
@@ -85,8 +83,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 更新遊戲世界，並依據狀態處理輸入與音效事件。
-     */
+     * ?湔?銝?嚗蒂靘?????撓?亥??單?鈭辣??     */
     private void updateWorld(float delta) {
         if (!world.isGameOver() && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             paused = !paused;
@@ -124,8 +121,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 將已結束對局的分數累加到保存資料，且只記錄一次。
-     */
+     * 撠歇蝯?撠????貊敞?靽?鞈?嚗??芾???甈～?     */
     private void recordFinishedScore() {
         if (resultRecorded) {
             return;
@@ -135,8 +131,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 播放這一幀累積的碰撞、落球、吃道具與結算音效。
-     */
+     * ?剜??撟蝝舐??１??????蝞??     */
     private void playPendingSounds() {
         if (world.consumeBounceEvent()) {
             audio.playBounce();
@@ -157,8 +152,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 處理暫停遮罩上的按鈕互動。
-     */
+     * ???怠??桃蔗銝???鈭???     */
     private void updatePauseOverlayInput() {
         if (!Gdx.input.justTouched()) {
             return;
@@ -175,8 +169,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製左右與頂部牆壁。
-     */
+     * 蝜芾ˊ撌血???函?憯?     */
     private void renderWalls() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(WALL_COLOR);
@@ -187,8 +180,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製所有仍存活的磚塊，硬質磚塊會加上雙色斜紋。
-     */
+     * 蝜芾ˊ???摮暑??憛?蝖祈釭蝤???銝??脫?蝝?     */
     private void renderBricks() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (BrickBlock brick : world.getBricks()) {
@@ -221,8 +213,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製磚塊被擊毀後散落的碎片動畫。
-     */
+     * 蝜芾ˊ蝤?鋡急?瘥敺?賜?蝣????     */
     private void renderBrickFragments() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (BrickFragment fragment : world.getBrickFragments()) {
@@ -244,8 +235,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 將磚塊內部局部座標轉換成世界座標。
-     */
+     * 撠?憛?典??典漣璅???銝?摨扳???     */
     private Vector2 localToWorld(Rectangle bounds, float rotationDegrees, float localX, float localY) {
         float centeredX = localX - bounds.width * 0.5f;
         float centeredY = localY - bounds.height * 0.5f;
@@ -258,15 +248,14 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 依照磚塊剩餘血量繪製碎裂痕跡。
-     */
+     * 靘蝤??拚?銵?鼓鋆賜?鋆?頝～?     */
     private void renderBrickCracks(BrickBlock brick, Rectangle bounds) {
         if (brick.getHitPoints() >= brick.getMaxHitPoints()) {
             return;
         }
         float damageRatio = 1f - (brick.getHitPoints() / (float) brick.getMaxHitPoints());
         int crackSegments = Math.max(1, Math.round(MAX_CRACK_SEGMENTS * damageRatio));
-        shapeRenderer.setColor(1f, 1f, 1f, 0.35f + 0.2f * damageRatio);
+        shapeRenderer.setColor(0.05f, 0.08f, 0.12f, 0.6f + 0.25f * damageRatio);
         for (int index = 0; index < crackSegments; index++) {
             float startX = bounds.width * (0.2f + 0.15f * index);
             float startY = bounds.height * (0.8f - 0.12f * index);
@@ -274,17 +263,16 @@ public final class FirstScreen implements Screen {
             float endY = startY - bounds.height * (0.3f + 0.07f * index);
             Vector2 start = localToWorld(bounds, brick.getRotationDegrees(), startX, startY);
             Vector2 end = localToWorld(bounds, brick.getRotationDegrees(), endX, endY);
-            shapeRenderer.rectLine(start.x, start.y, end.x, end.y, 2.5f);
+            shapeRenderer.rectLine(start.x, start.y, end.x, end.y, 3.8f);
             float branchX = endX - bounds.width * 0.06f;
             float branchY = endY + bounds.height * 0.08f;
             Vector2 branch = localToWorld(bounds, brick.getRotationDegrees(), branchX, branchY);
-            shapeRenderer.rectLine(end.x, end.y, branch.x, branch.y, 1.8f);
+            shapeRenderer.rectLine(end.x, end.y, branch.x, branch.y, 2.6f);
         }
     }
 
     /**
-     * 繪製往下掉落的道具。
-     */
+     * 蝜芾ˊ敺銝??賜????     */
     private void renderItems() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for (FallingItem item : world.getFallingItems()) {
@@ -299,8 +287,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製增加生命道具的十字圖示。
-     */
+     * 蝜芾ˊ憓?????摮?蝷箝?     */
     private void renderLifeItemIcon(Rectangle bounds) {
         shapeRenderer.setColor(0.56f, 0.95f, 0.64f, 0.18f);
         shapeRenderer.circle(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f, bounds.width * 0.45f);
@@ -314,8 +301,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製增加橫桿寬度道具的左右箭頭圖示。
-     */
+     * 蝜芾ˊ憓?璈急▼撖砍漲??椰?喟悌?剖?蝷箝?     */
     private void renderWidthItemIcon(Rectangle bounds) {
         shapeRenderer.setColor(0.5f, 0.88f, 1f, 0.18f);
         shapeRenderer.circle(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f, bounds.width * 0.45f);
@@ -333,8 +319,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製增加攻擊力道具的火焰圖示。
-     */
+     * 蝜芾ˊ憓??餅????瑞??怎?內??     */
     private void renderPowerItemIcon(Rectangle bounds) {
         float centerX = bounds.x + bounds.width * 0.5f;
         float bottom = bounds.y + ITEM_ICON_MARGIN;
@@ -352,8 +337,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製橫桿與白球，火焰球會有額外光暈。
-     */
+     * 蝜芾ˊ璈急▼????怎????憭???     */
     private void renderPaddleAndBall() {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(PADDLE_COLOR);
@@ -369,8 +353,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製跟隨白球方向的火焰尾流粒子。
-     */
+     * 蝜芾ˊ頝?賜??孵???啣偏瘚?摮?     */
     private void renderFlameTrail() {
         Vector2 direction = new Vector2(world.getBallVelocity());
         if (direction.isZero(0.001f)) {
@@ -404,8 +387,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製白球火焰後方的白煙噴流，會淡出並逐步縮小。
-     */
+     * 蝜芾ˊ?賜??怎敺??瘚??楚?箔蒂?郊蝮桀???     */
     private void renderSmokeTrail(Vector2 backward, Vector2 side, float baseRadius, float elapsed) {
         for (int index = 0; index < SMOKE_PARTICLE_COUNT; index++) {
             float progress = (index + MathUtils.random()) / SMOKE_PARTICLE_COUNT;
@@ -422,8 +404,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製分數、白球數量、時間與測試用能力資訊。
-     */
+     * 蝜芾ˊ???????皜祈岫?刻??閮?     */
     private void renderHud() {
         batch.begin();
         font.draw(batch, level.getTitle(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
@@ -441,16 +422,15 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 繪製暫停中的半透明遮罩與按鈕。
-     */
+     * 蝜芾ˊ?怠?銝剔????桃蔗????     */
     private void renderPauseOverlay() {
         if (!paused || world.isGameOver()) {
             return;
         }
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(0f, 0f, 0f, 0.58f);
+        shapeRenderer.setColor(0f, 0f, 0f, 0.42f);
         shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
-        shapeRenderer.setColor(Color.valueOf("24425c"));
+        shapeRenderer.setColor(0.11f, 0.18f, 0.24f, 0.8f);
         shapeRenderer.rect(layout.getWorldWidth() * 0.5f - 320f, layout.getWorldHeight() * 0.28f, 640f, 520f);
         shapeRenderer.setColor(Color.valueOf("7fc7ff"));
         shapeRenderer.rect(resumeButtonBounds.x, resumeButtonBounds.y, resumeButtonBounds.width, resumeButtonBounds.height);
@@ -469,8 +449,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 將經過秒數格式化為 MM:SS 字串。
-     */
+     * 撠????豢撘???MM:SS 摮葡??     */
     private String formatElapsedTime(float elapsedSeconds) {
         int totalSeconds = (int) elapsedSeconds;
         int minutes = totalSeconds / 60;
@@ -479,8 +458,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 在遊戲結束時繪製中央覆蓋訊息。
-     */
+     * ?券??脩???蝜芾ˊ銝剖亢閬?閮??     */
     private void renderGameOverOverlay() {
         if (!world.isGameOver()) {
             return;
@@ -506,8 +484,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 顯示畫面時同步攝影機與視口狀態。
-     */
+     * 憿舐內?恍??甇交?敶望????????     */
     @Override
     public void show() {
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
@@ -517,8 +494,7 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 每一幀更新世界並依序完成畫面渲染。
-     */
+     * 瘥?撟?湔銝?銝虫?摨???Ｘ葡??     */
     @Override
     public void render(float delta) {
         background.update(delta);
@@ -542,35 +518,30 @@ public final class FirstScreen implements Screen {
     }
 
     /**
-     * 視窗尺寸改變時重新更新視口。
-     */
+     * 閬?撠箏站?寡????唳?啗????     */
     @Override
     public void resize(int width, int height) { viewport.update(width, height, true); }
 
     /**
-     * 保留 Screen 生命週期介面，暫無額外處理。
-     */
+     * 靽? Screen ??望?隞嚗?⊿?憭???     */
     @Override
     public void pause() {
     }
 
     /**
-     * 保留 Screen 生命週期介面，暫無額外處理。
-     */
+     * 靽? Screen ??望?隞嚗?⊿?憭???     */
     @Override
     public void resume() {
     }
 
     /**
-     * 保留 Screen 生命週期介面，暫無額外處理。
-     */
+     * 靽? Screen ??望?隞嚗?⊿?憭???     */
     @Override
     public void hide() {
     }
 
     /**
-     * 釋放遊戲畫面所持有的資源。
-     */
+     * ???恍?????皞?     */
     @Override
     public void dispose() {
         audio.dispose();
