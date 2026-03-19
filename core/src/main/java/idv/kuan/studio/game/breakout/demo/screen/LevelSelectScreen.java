@@ -46,7 +46,7 @@ public final class LevelSelectScreen implements Screen {
     public LevelSelectScreen(Main game) {
         this.game = game;
         layout = new BreakoutSceneLayout();
-        background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight());
+        background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight(), 0.5f);
         camera = new OrthographicCamera();
         viewport = new FitViewport(layout.getWorldWidth(), layout.getWorldHeight(), camera);
         batch = new SpriteBatch();
@@ -152,6 +152,7 @@ public final class LevelSelectScreen implements Screen {
     @Override
     public void render(float delta) {
         handleInput();
+        background.update(delta);
 
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
