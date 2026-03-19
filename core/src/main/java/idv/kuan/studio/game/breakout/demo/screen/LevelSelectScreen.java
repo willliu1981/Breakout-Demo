@@ -12,15 +12,13 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import idv.kuan.studio.game.breakout.demo.Main;
+import idv.kuan.studio.game.breakout.demo.config.AppConfig;
 import idv.kuan.studio.game.breakout.demo.model.GameLevel;
 import idv.kuan.studio.game.breakout.demo.ui.AppText;
 import idv.kuan.studio.game.breakout.demo.ui.FontSupport;
 import idv.kuan.studio.game.breakout.demo.world.BreakoutSceneLayout;
 import idv.kuan.studio.game.breakout.demo.world.SpaceBackground;
 
-/**
- * 提供玩家選擇關卡後再進入遊戲。
- */
 public final class LevelSelectScreen implements Screen {
     private static final Color TITLE_COLOR = Color.valueOf("f4fbff");
     private static final Color BODY_COLOR = Color.valueOf("b2d8ff");
@@ -40,13 +38,10 @@ public final class LevelSelectScreen implements Screen {
     private final GameLevel[] levels;
     private int selectedIndex;
 
-    /**
-     * 建立關卡選擇畫面。
-     */
     public LevelSelectScreen(Main game) {
         this.game = game;
         layout = new BreakoutSceneLayout();
-        background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight(), 0.5f);
+        background = new SpaceBackground(layout.getWorldWidth(), layout.getWorldHeight(), AppConfig.BACKGROUND_MENU_PLANET_SCALE, true);
         camera = new OrthographicCamera();
         viewport = new FitViewport(layout.getWorldWidth(), layout.getWorldHeight(), camera);
         batch = new SpriteBatch();
@@ -57,9 +52,6 @@ public final class LevelSelectScreen implements Screen {
         levels = GameLevel.values();
     }
 
-    /**
-     * 處理關卡選擇輸入。
-     */
     private void handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT) || Gdx.input.isKeyJustPressed(Input.Keys.A)) {
             selectedIndex = Math.max(0, selectedIndex - 1);
@@ -81,9 +73,6 @@ public final class LevelSelectScreen implements Screen {
         }
     }
 
-    /**
-     * 繪製關卡選擇卡片。
-     */
     private void renderCards() {
         float cardWidth = 420f;
         float cardHeight = 260f;
@@ -119,9 +108,6 @@ public final class LevelSelectScreen implements Screen {
         batch.end();
     }
 
-    /**
-     * 繪製標題與說明文字。
-     */
     private void renderTexts() {
         batch.begin();
         glyphLayout.setText(titleFont, AppText.LEVEL_SELECT_TITLE);
@@ -136,9 +122,6 @@ public final class LevelSelectScreen implements Screen {
         batch.end();
     }
 
-    /**
-     * 顯示畫面時同步攝影機與視口狀態。
-     */
     @Override
     public void show() {
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
@@ -146,9 +129,6 @@ public final class LevelSelectScreen implements Screen {
         camera.update();
     }
 
-    /**
-     * 每一幀更新輸入並渲染關卡選擇畫面。
-     */
     @Override
     public void render(float delta) {
         handleInput();
@@ -165,38 +145,23 @@ public final class LevelSelectScreen implements Screen {
         renderTexts();
     }
 
-    /**
-     * 視窗尺寸改變時重新更新視口。
-     */
     @Override
     public void resize(int width, int height) {
         viewport.update(width, height, true);
     }
 
-    /**
-     * 保留 Screen 生命週期介面，暫無額外處理。
-     */
     @Override
     public void pause() {
     }
 
-    /**
-     * 保留 Screen 生命週期介面，暫無額外處理。
-     */
     @Override
     public void resume() {
     }
 
-    /**
-     * 保留 Screen 生命週期介面，暫無額外處理。
-     */
     @Override
     public void hide() {
     }
 
-    /**
-     * 釋放關卡選擇畫面所建立的資源。
-     */
     @Override
     public void dispose() {
         shapeRenderer.dispose();

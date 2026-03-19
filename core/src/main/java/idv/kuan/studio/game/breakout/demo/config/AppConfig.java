@@ -7,9 +7,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
 
-/**
- * 集中管理視窗與場景尺寸設定。
- */
 public final class AppConfig {
     private static final String CONFIG_PATH = "data/config/app.properties";
     private static final Properties PROPERTIES = loadProperties();
@@ -27,16 +24,20 @@ public final class AppConfig {
     public static final float BRICK_SIDE_MARGIN = getFloat("game.brickSideMargin", 96f);
     public static final float BRICK_HEIGHT = getFloat("game.brickHeight", 56f);
     public static final float BRICK_GAP = getFloat("game.brickGap", 20f);
+    public static final float BACKGROUND_PLANET_FRONT_SCALE_MIN = getFloat("background.planet.frontScaleMin", 0.62f);
+    public static final float BACKGROUND_PLANET_FRONT_SCALE_RANGE = getFloat("background.planet.frontScaleRange", 0.6f);
+    public static final float BACKGROUND_PLANET_ORBIT_SPEED_SCALE = getFloat("background.planet.orbitSpeedScale", 0.05f);
+    public static final float BACKGROUND_MENU_PLANET_SCALE = getFloat("background.menu.planetScale", 0.5f);
+    public static final float BACKGROUND_MENU_METEOR_INTERVAL_MIN = getFloat("background.menu.meteorIntervalMin", 5f);
+    public static final float BACKGROUND_MENU_METEOR_INTERVAL_MAX = getFloat("background.menu.meteorIntervalMax", 10f);
+    public static final float BACKGROUND_MENU_METEOR_SPEED_MIN = getFloat("background.menu.meteorSpeedMin", 1200f);
+    public static final float BACKGROUND_MENU_METEOR_SPEED_MAX = getFloat("background.menu.meteorSpeedMax", 1700f);
+    public static final float BACKGROUND_MENU_METEOR_LENGTH_MIN = getFloat("background.menu.meteorLengthMin", 140f);
+    public static final float BACKGROUND_MENU_METEOR_LENGTH_MAX = getFloat("background.menu.meteorLengthMax", 260f);
 
-    /**
-     * 避免被建立實例。
-     */
     private AppConfig() {
     }
 
-    /**
-     * 從根目錄設定檔載入屬性。
-     */
     private static Properties loadProperties() {
         Properties properties = new Properties();
         Path path = Paths.get(CONFIG_PATH);
@@ -52,16 +53,10 @@ public final class AppConfig {
         return properties;
     }
 
-    /**
-     * 讀取字串設定，若不存在則回傳預設值。
-     */
     private static String getString(String key, String defaultValue) {
         return PROPERTIES.getProperty(key, defaultValue);
     }
 
-    /**
-     * 讀取整數設定，若不存在則回傳預設值。
-     */
     private static int getInt(String key, int defaultValue) {
         String value = PROPERTIES.getProperty(key);
         if (value == null) {
@@ -75,9 +70,6 @@ public final class AppConfig {
         }
     }
 
-    /**
-     * 讀取浮點數設定，若不存在則回傳預設值。
-     */
     private static float getFloat(String key, float defaultValue) {
         String value = PROPERTIES.getProperty(key);
         if (value == null) {
@@ -91,3 +83,4 @@ public final class AppConfig {
         }
     }
 }
+
