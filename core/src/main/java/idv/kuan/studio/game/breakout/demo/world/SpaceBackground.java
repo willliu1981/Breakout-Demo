@@ -220,6 +220,9 @@ public final class SpaceBackground {
             for (int index = 1; index <= segments; index++) {
                 float progress = index / (float) segments;
                 float freshness = 1f - progress;
+                if (!shouldRenderMeteorTailSegment(meteor, index)) {
+                    continue;
+                }
                 float x = meteor.position.x - tailStepX * progress;
                 float y = meteor.position.y - tailStepY * progress;
                 float radius = meteor.headRadius * (0.18f + freshness * 0.82f);
@@ -230,6 +233,13 @@ public final class SpaceBackground {
             shapeRenderer.setColor(0.92f, 0.97f, 1f, 0.95f);
             shapeRenderer.circle(meteor.position.x, meteor.position.y, meteor.headRadius);
         }
+    }
+
+    private boolean shouldRenderMeteorTailSegment(Meteor meteor, int segmentIndex) {
+        int emissionWindow = Math.max(1, (int) (elapsedTime * meteor.emissionRate + segmentIndex * 7f));
+        int hash = emissionWindow * 1103515245 + meteor.emissionSeed * 12345 + segmentIndex * 42589;
+        int normalized = Math.abs(hash % 100);
+        return normalized >= meteor.emissionGapThreshold;
     }
 
     private float randomMeteorSpawnDelay() {
@@ -246,12 +256,18 @@ public final class SpaceBackground {
         float speed = MathUtils.random(AppConfig.BACKGROUND_MENU_METEOR_SPEED_MIN, AppConfig.BACKGROUND_MENU_METEOR_SPEED_MAX);
         float length = MathUtils.random(AppConfig.BACKGROUND_MENU_METEOR_LENGTH_MIN, AppConfig.BACKGROUND_MENU_METEOR_LENGTH_MAX);
         float headRadius = MathUtils.random(3.5f, 6.8f);
+        int emissionSeed = MathUtils.random(10_000);
+        float emissionRate = MathUtils.random(14f, 22f);
+        int emissionGapThreshold = MathUtils.random(38, 62);
         return new Meteor(
                 new Vector2(startX, startY),
                 new Vector2(direction).scl(speed),
                 direction,
                 length,
-                headRadius
+                headRadius,
+                emissionSeed,
+                emissionRate,
+                emissionGapThreshold
         );
     }
 
@@ -326,19 +342,28 @@ public final class SpaceBackground {
         private final Vector2 direction;
         private final float length;
         private final float headRadius;
+        private final int emissionSeed;
+        private final float emissionRate;
+        private final int emissionGapThreshold;
 
         private Meteor(
                 Vector2 position,
                 Vector2 velocity,
                 Vector2 direction,
                 float length,
-                float headRadius
+                float headRadius,
+                int emissionSeed,
+                float emissionRate,
+                int emissionGapThreshold
         ) {
             this.position = position;
             this.velocity = velocity;
             this.direction = direction;
             this.length = length;
             this.headRadius = headRadius;
+            this.emissionSeed = emissionSeed;
+            this.emissionRate = emissionRate;
+            this.emissionGapThreshold = emissionGapThreshold;
         }
     }
 }
