@@ -43,6 +43,7 @@ public final class FirstScreen implements Screen {
     private static final int SMOKE_PARTICLE_COUNT = 10;
     private static final int MAX_CRACK_SEGMENTS = 5;
     private static final float ITEM_ICON_MARGIN = 10f;
+    private static final float GAME_OVER_MUSIC_FADE_DURATION = 1.1f;
 
     private final Main game;
     private final ScoreRepository scoreRepository;
@@ -57,10 +58,13 @@ public final class FirstScreen implements Screen {
     private final ShapeRenderer shapeRenderer;
     private final BitmapFont font;
     private final GlyphLayout glyphLayout;
+    private final Rectangle pauseButtonBounds;
     private final Rectangle resumeButtonBounds;
     private final Rectangle exitButtonBounds;
+    private final Rectangle gameOverButtonBounds;
     private boolean paused;
     private boolean resultRecorded;
+    private boolean gameOverMusicFadeStarted;
 
     /**
      * 撱箇???恍???????皜脫?鞈???     */
@@ -78,14 +82,19 @@ public final class FirstScreen implements Screen {
         shapeRenderer = new ShapeRenderer();
         font = FontSupport.createFont(56, HUD_COLOR, AppText.getAllDisplayTexts());
         glyphLayout = new GlyphLayout();
+        pauseButtonBounds = new Rectangle(layout.getWorldWidth() - layout.getWallThickness() - 132f, layout.getWorldHeight() - layout.getWallThickness() - 132f, 96f, 96f);
         resumeButtonBounds = new Rectangle(layout.getWorldWidth() * 0.5f - 220f, layout.getWorldHeight() * 0.46f, 440f, 96f);
         exitButtonBounds = new Rectangle(layout.getWorldWidth() * 0.5f - 220f, layout.getWorldHeight() * 0.34f, 440f, 96f);
+        gameOverButtonBounds = new Rectangle(layout.getWorldWidth() * 0.5f - 320f, layout.getWorldHeight() * 0.3f, 640f, 140f);
     }
 
     /**
      * ?湔?銝?嚗蒂靘?????撓?亥??單?鈭辣??     */
     private void updateWorld(float delta) {
         if (!world.isGameOver() && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            paused = !paused;
+        }
+        if (!world.isGameOver() && isPauseButtonTouched()) {
             paused = !paused;
         }
         if (paused) {
@@ -95,7 +104,11 @@ public final class FirstScreen implements Screen {
         }
         if (world.isGameOver()) {
             recordFinishedScore();
-            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+            if (!gameOverMusicFadeStarted) {
+                audio.fadeOutBackgroundMusic(GAME_OVER_MUSIC_FADE_DURATION);
+                gameOverMusicFadeStarted = true;
+            }
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || isGameOverButtonTouched()) {
                 game.showLobbyScreen();
             }
             playPendingSounds();
@@ -116,7 +129,8 @@ public final class FirstScreen implements Screen {
             touchX = pointer.x;
         }
 
-        world.update(delta, paddleDirection, touchX, Gdx.input.isKeyJustPressed(Input.Keys.SPACE));
+        boolean launchRequested = Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || isLaunchTouchRequested();
+        world.update(delta, paddleDirection, touchX, launchRequested);
         playPendingSounds();
     }
 
@@ -166,6 +180,30 @@ public final class FirstScreen implements Screen {
             paused = false;
             game.showLobbyScreen();
         }
+    }
+
+    private boolean isGameOverButtonTouched() {
+        if (!Gdx.input.justTouched()) {
+            return false;
+        }
+        Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+        return gameOverButtonBounds.contains(pointer);
+    }
+
+    private boolean isPauseButtonTouched() {
+        if (!Gdx.input.justTouched()) {
+            return false;
+        }
+        Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+        return pauseButtonBounds.contains(pointer);
+    }
+
+    private boolean isLaunchTouchRequested() {
+        if (!Gdx.input.justTouched()) {
+            return false;
+        }
+        Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+        return !pauseButtonBounds.contains(pointer);
     }
 
     /**
@@ -419,6 +457,27 @@ public final class FirstScreen implements Screen {
             font.draw(batch, glyphLayout, (layout.getWorldWidth() - glyphLayout.width) * 0.5f, world.getPaddleBounds().y + 220f);
         }
         batch.end();
+
+        if (!world.isGameOver()) {
+            renderPauseButton();
+        }
+    }
+
+    private void renderPauseButton() {
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.11f, 0.18f, 0.24f, 0.58f);
+        shapeRenderer.rect(pauseButtonBounds.x, pauseButtonBounds.y, pauseButtonBounds.width, pauseButtonBounds.height);
+        shapeRenderer.setColor(0.5f, 0.78f, 1f, 0.22f);
+        shapeRenderer.rect(pauseButtonBounds.x, pauseButtonBounds.y + pauseButtonBounds.height - 10f, pauseButtonBounds.width, 10f);
+        shapeRenderer.setColor(0.92f, 0.97f, 1f, 1f);
+        float barWidth = 16f;
+        float barHeight = 46f;
+        float gap = 14f;
+        float centerX = pauseButtonBounds.x + pauseButtonBounds.width * 0.5f;
+        float centerY = pauseButtonBounds.y + pauseButtonBounds.height * 0.5f;
+        shapeRenderer.rect(centerX - gap * 0.5f - barWidth, centerY - barHeight * 0.5f, barWidth, barHeight);
+        shapeRenderer.rect(centerX + gap * 0.5f, centerY - barHeight * 0.5f, barWidth, barHeight);
+        shapeRenderer.end();
     }
 
     /**
@@ -466,6 +525,10 @@ public final class FirstScreen implements Screen {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(OVERLAY_COLOR);
         shapeRenderer.rect(0f, 0f, layout.getWorldWidth(), layout.getWorldHeight());
+        shapeRenderer.setColor(0.12f, 0.25f, 0.4f, 0.42f);
+        shapeRenderer.rect(gameOverButtonBounds.x, gameOverButtonBounds.y, gameOverButtonBounds.width, gameOverButtonBounds.height);
+        shapeRenderer.setColor(0.5f, 0.78f, 1f, 0.2f);
+        shapeRenderer.rect(gameOverButtonBounds.x, gameOverButtonBounds.y + gameOverButtonBounds.height - 14f, gameOverButtonBounds.width, 14f);
         shapeRenderer.end();
         String resultText = world.getResult() == GameResult.VICTORY ? AppText.RESULT_VICTORY : AppText.RESULT_DEFEAT;
         int totalScore = scoreRepository.getTotalScore();
@@ -496,6 +559,7 @@ public final class FirstScreen implements Screen {
      * 瘥?撟?湔銝?銝虫?摨???Ｘ葡??     */
     @Override
     public void render(float delta) {
+        audio.update(delta);
         background.update(delta);
         updateWorld(delta);
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);

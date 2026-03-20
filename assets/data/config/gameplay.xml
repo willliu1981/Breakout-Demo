@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameplay>
+    <!-- 蝤??嚗鈭靘踵葫閰血?蝮格???1 銵?-->
+    <brickRows>4</brickRows>
+
+    <!-- 銝?祉?憛??賢?-->
+    <baseBrickHitPoints>1</baseBrickHitPoints>
+
+    <!-- ???賜????賊? -->
+    <baseRespawns>3</baseRespawns>
+
+    <!-- ?賜??箏?蝘餃??漲 -->
+    <ballSpeed>1500</ballSpeed>
+
+    <!-- 璈急▼撌血蝘餃??漲 -->
+    <paddleSpeed>1600</paddleSpeed>
+
+    <!-- ?澆?閫漲銝?嚗誑??瘜?撌血?嗾摨?-->
+    <launchAngleLimit>45</launchAngleLimit>
+
+    <!-- 蝖祈釭蝤???璈?嚗葫閰衣 50% -->
+    <hardBrickChance>0.5</hardBrickChance>
+
+    <!-- 蝖祈釭蝤????-->
+    <hardBrickHitPoints>2</hardBrickHitPoints>
+
+    <!-- 蝤???璈?嚗葫閰衣 80% -->
+    <itemDropChance>0.8</itemDropChance>
+
+    <!-- ?敺銝??賡漲 -->
+    <itemFallSpeed>720</itemFallSpeed>
+
+    <!-- ?撠箏站 -->
+    <itemSize>104</itemSize>
+
+    <!-- 蝚砌???憛蜇??-->
+    <levelTwoBrickCount>40</levelTwoBrickCount>
+
+    <!-- 蝚砌???憛?撠?頧?摨?-->
+    <levelTwoRotationMin>-38</levelTwoRotationMin>
+
+    <!-- 蝚砌???憛?憭扳?頧?摨?-->
+    <levelTwoRotationMax>38</levelTwoRotationMax>
+
+    <!-- 憿??賜????詨??? -->
+    <extraRespawnGain>1</extraRespawnGain>
+
+    <!-- ?賜??餅???甈∪??? -->
+    <ballDamageGain>1</ballDamageGain>
+
+    <!-- ?賜??餅?????-->
+    <maxBallDamage>3</maxBallDamage>
+
+    <!-- 璈急▼?瑕漲瘥活憓??? -->
+    <paddleScaleGain>1</paddleScaleGain>
+
+    <!-- 璈急▼?瑕漲??銝? -->
+    <maxPaddleScale>3</maxPaddleScale>
+</gameplay>

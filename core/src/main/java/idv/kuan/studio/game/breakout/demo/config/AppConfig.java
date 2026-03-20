@@ -1,10 +1,10 @@
 package idv.kuan.studio.game.breakout.demo.config;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Properties;
 
 public final class AppConfig {
@@ -42,15 +42,15 @@ public final class AppConfig {
 
     private static Properties loadProperties() {
         Properties properties = new Properties();
-        Path path = Paths.get(CONFIG_PATH);
-        if (!Files.exists(path)) {
+        FileHandle file = Gdx.files.internal(CONFIG_PATH);
+        if (!file.exists()) {
             return properties;
         }
 
-        try (InputStream inputStream = Files.newInputStream(path)) {
+        try (InputStream inputStream = file.read()) {
             properties.load(inputStream);
         } catch (IOException exception) {
-            throw new IllegalStateException("Failed to load config: " + path, exception);
+            throw new IllegalStateException("Failed to load config: " + file.path(), exception);
         }
         return properties;
     }

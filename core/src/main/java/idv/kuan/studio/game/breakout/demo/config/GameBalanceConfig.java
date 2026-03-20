@@ -1,12 +1,11 @@
 package idv.kuan.studio.game.breakout.demo.config;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import javax.xml.parsers.DocumentBuilderFactory;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 /**
  * 從 XML 載入可調整的遊戲平衡參數。
@@ -45,19 +44,19 @@ public final class GameBalanceConfig {
      * 載入 XML 文件，若缺失則中止啟動。
      */
     private static Document loadDocument() {
-        Path path = Paths.get(CONFIG_PATH);
-        if (!Files.exists(path)) {
-            throw new IllegalStateException("Missing gameplay config: " + path);
+        FileHandle file = Gdx.files.internal(CONFIG_PATH);
+        if (!file.exists()) {
+            throw new IllegalStateException("Missing gameplay config: " + file.path());
         }
 
-        try {
+        try (var inputStream = file.read()) {
             Document document = DocumentBuilderFactory.newInstance()
                     .newDocumentBuilder()
-                    .parse(path.toFile());
+                    .parse(inputStream);
             document.getDocumentElement().normalize();
             return document;
         } catch (Exception exception) {
-            throw new IllegalStateException("Failed to load gameplay config: " + path, exception);
+            throw new IllegalStateException("Failed to load gameplay config: " + file.path(), exception);
         }
     }
 

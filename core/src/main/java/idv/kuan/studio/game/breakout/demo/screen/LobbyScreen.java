@@ -10,6 +10,8 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import idv.kuan.studio.game.breakout.demo.Main;
 import idv.kuan.studio.game.breakout.demo.config.AppConfig;
@@ -32,6 +34,7 @@ public final class LobbyScreen implements Screen {
     private final BitmapFont titleFont;
     private final BitmapFont bodyFont;
     private final GlyphLayout glyphLayout;
+    private final Rectangle startButtonBounds;
 
     public LobbyScreen(Main game) {
         this.game = game;
@@ -44,15 +47,30 @@ public final class LobbyScreen implements Screen {
         titleFont = FontSupport.createFont(84, TITLE_COLOR, AppText.getAllDisplayTexts());
         bodyFont = FontSupport.createFont(48, SUBTITLE_COLOR, AppText.getAllDisplayTexts());
         glyphLayout = new GlyphLayout();
+        startButtonBounds = new Rectangle(layout.getWorldWidth() * 0.5f - 280f, layout.getWorldHeight() * 0.47f, 560f, 180f);
     }
 
     private void handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             game.showLevelSelectScreen();
+            return;
+        }
+        if (Gdx.input.justTouched()) {
+            Vector2 pointer = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+            if (startButtonBounds.contains(pointer)) {
+                game.showLevelSelectScreen();
+            }
         }
     }
 
     private void renderTexts() {
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0.12f, 0.25f, 0.4f, 0.42f);
+        shapeRenderer.rect(startButtonBounds.x, startButtonBounds.y, startButtonBounds.width, startButtonBounds.height);
+        shapeRenderer.setColor(0.5f, 0.78f, 1f, 0.2f);
+        shapeRenderer.rect(startButtonBounds.x, startButtonBounds.y + startButtonBounds.height - 14f, startButtonBounds.width, 14f);
+        shapeRenderer.end();
+
         batch.begin();
         glyphLayout.setText(titleFont, AppText.LOBBY_TITLE);
         titleFont.draw(batch, glyphLayout,
