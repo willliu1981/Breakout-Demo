@@ -46,7 +46,8 @@ public final class GameBalanceConfig {
     private static Document loadDocument() {
         FileHandle file = Gdx.files.internal(CONFIG_PATH);
         if (!file.exists()) {
-            throw new IllegalStateException("Missing gameplay config: " + file.path());
+            logError("Missing gameplay config; using built-in defaults: " + file.path(), null);
+            return null;
         }
 
         try (var inputStream = file.read()) {
@@ -56,7 +57,8 @@ public final class GameBalanceConfig {
             document.getDocumentElement().normalize();
             return document;
         } catch (Exception exception) {
-            throw new IllegalStateException("Failed to load gameplay config: " + file.path(), exception);
+            logError("Failed to load gameplay config; using built-in defaults: " + file.path(), exception);
+            return null;
         }
     }
 
@@ -64,6 +66,9 @@ public final class GameBalanceConfig {
      * 讀取 XML 中的單一節點文字。
      */
     private static String getText(String tagName, String defaultValue) {
+        if (DOCUMENT == null) {
+            return defaultValue;
+        }
         Element element = (Element) DOCUMENT.getDocumentElement().getElementsByTagName(tagName).item(0);
         if (element == null) {
             return defaultValue;
@@ -84,5 +89,11 @@ public final class GameBalanceConfig {
      */
     private static float getFloat(String tagName, float defaultValue) {
         return Float.parseFloat(getText(tagName, Float.toString(defaultValue)));
+    }
+
+    private static void logError(String message, Exception exception) {
+        if (Gdx.app != null) {
+            Gdx.app.error("GameBalanceConfig", message, exception);
+        }
     }
 }

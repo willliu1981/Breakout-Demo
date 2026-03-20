@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class ScoreRepository {
-    private static final String SCORE_PATH = "data/save/score.xml";
+    private static final String SCORE_PATH = "save/score.xml";
     private static final Pattern TOTAL_SCORE_PATTERN =
             Pattern.compile("<totalScore>(\\d+)</totalScore>");
 
@@ -30,25 +30,33 @@ public final class ScoreRepository {
     }
 
     private int loadTotalScore() {
-        FileHandle file = getScoreFile();
-        if (!file.exists()) {
-            ensureParentDirectory(file);
-            writeFile(file, buildXml(0));
-            return 0;
-        }
+        try {
+            FileHandle file = getScoreFile();
+            if (!file.exists()) {
+                ensureParentDirectory(file);
+                writeFile(file, buildXml(0));
+                return 0;
+            }
 
-        String content = file.readString("UTF-8");
-        Matcher matcher = TOTAL_SCORE_PATTERN.matcher(content);
-        if (matcher.find()) {
-            return Integer.parseInt(matcher.group(1));
+            String content = file.readString("UTF-8");
+            Matcher matcher = TOTAL_SCORE_PATTERN.matcher(content);
+            if (matcher.find()) {
+                return Integer.parseInt(matcher.group(1));
+            }
+        } catch (Exception exception) {
+            logError("Failed to load score file; using default score.", exception);
         }
         return 0;
     }
 
     private void save() {
-        FileHandle file = getScoreFile();
-        ensureParentDirectory(file);
-        writeFile(file, buildXml(totalScore));
+        try {
+            FileHandle file = getScoreFile();
+            ensureParentDirectory(file);
+            writeFile(file, buildXml(totalScore));
+        } catch (Exception exception) {
+            logError("Failed to persist score file.", exception);
+        }
     }
 
     private void ensureParentDirectory(FileHandle file) {
@@ -77,11 +85,17 @@ public final class ScoreRepository {
     }
 
     private String buildXml(int score) {
-        return """
+        return String.format("""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <scoreData>
                     <totalScore>%d</totalScore>
                 </scoreData>
-                """.formatted(score);
+                """, score);
+    }
+
+    private void logError(String message, Exception exception) {
+        if (Gdx.app != null) {
+            Gdx.app.error("ScoreRepository", message, exception);
+        }
     }
 }
