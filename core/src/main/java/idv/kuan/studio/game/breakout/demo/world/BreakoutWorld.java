@@ -47,10 +47,12 @@ public final class BreakoutWorld {
     private ItemType pendingImpactSoundType;
     private int score;
     private int respawnsRemaining;
+    private float basePaddleX;
     private float currentPaddleScale;
     private float currentFullPaddleRemaining;
     private float currentBallDamageRemaining;
     private float elapsedTime;
+    private boolean fullPaddleCollected;
     private ItemType pendingPickupType;
     private GameResult result;
 
@@ -63,6 +65,7 @@ public final class BreakoutWorld {
         fallingItems = new Array<>();
         balls = new Array<>();
         paddleBounds = layout.createInitialPaddle();
+        basePaddleX = paddleBounds.x;
         brickMotionBounds = layout.createBrickMotionBounds();
         baseBallRadius = layout.getBallDiameter() * 0.5f;
         basePaddleWidth = layout.getBasePaddleWidth();
@@ -467,16 +470,22 @@ public final class BreakoutWorld {
     }
 
     private void updatePaddle(float delta, float paddleDirection, Float paddleTargetX) {
-        paddleBounds.x += paddleDirection * GameBalanceConfig.PADDLE_SPEED * delta;
+        basePaddleX += paddleDirection * GameBalanceConfig.PADDLE_SPEED * delta;
         if (paddleTargetX != null) {
-            paddleBounds.x = paddleTargetX - paddleBounds.width * 0.5f;
+            basePaddleX = paddleTargetX - getBasePaddleWidthValue() * 0.5f;
         }
-        clampPaddleWithinWalls();
+        clampBasePaddleWithinWalls();
+        syncPaddleBoundsToCurrentMode();
     }
 
     private void clampPaddleWithinWalls() {
         paddleBounds.x = MathUtils.clamp(paddleBounds.x, layout.getWallThickness(),
                 layout.getWorldWidth() - layout.getWallThickness() - paddleBounds.width);
+    }
+
+    private void clampBasePaddleWithinWalls() {
+        basePaddleX = MathUtils.clamp(basePaddleX, layout.getWallThickness(),
+                layout.getWorldWidth() - layout.getWallThickness() - getBasePaddleWidthValue());
     }
 
     private void syncAttachedBallToPaddle() {
@@ -739,7 +748,7 @@ public final class BreakoutWorld {
 
     private float getItemDropWeight(ItemType itemType) {
         if (level.ordinal() >= GameLevel.LEVEL_SEVEN.ordinal() && itemType == ItemType.PADDLE_FULL) {
-            return 0.2f;
+            return fullPaddleCollected ? 0.1f : 1f;
         }
         return 1f;
     }
@@ -840,6 +849,7 @@ public final class BreakoutWorld {
                 updatePaddleWidth();
             }
             case PADDLE_FULL -> {
+                fullPaddleCollected = true;
                 currentFullPaddleRemaining = GameBalanceConfig.FULL_PADDLE_DURATION;
                 updatePaddleWidth();
             }
@@ -982,20 +992,31 @@ public final class BreakoutWorld {
     }
 
     private void updatePaddleWidth() {
-        float centerX = paddleBounds.x + paddleBounds.width * 0.5f;
-        if (currentFullPaddleRemaining > 0f) {
-            paddleBounds.width = layout.getWorldWidth() - layout.getWallThickness() * 2f;
-        } else {
-            paddleBounds.width = basePaddleWidth * currentPaddleScale;
-        }
-        paddleBounds.x = centerX - paddleBounds.width * 0.5f;
-        clampPaddleWithinWalls();
+        float previousBaseWidth = getBasePaddleWidthValue();
+        float baseCenterX = basePaddleX + previousBaseWidth * 0.5f;
+        basePaddleX = baseCenterX - getBasePaddleWidthValue() * 0.5f;
+        clampBasePaddleWithinWalls();
+        syncPaddleBoundsToCurrentMode();
     }
 
     private void restorePaddleAfterFullWidth() {
-        paddleBounds.width = basePaddleWidth * currentPaddleScale;
-        paddleBounds.x = (layout.getWorldWidth() - paddleBounds.width) * 0.5f;
+        syncPaddleBoundsToCurrentMode();
+    }
+
+    private void syncPaddleBoundsToCurrentMode() {
+        if (currentFullPaddleRemaining > 0f) {
+            paddleBounds.width = layout.getWorldWidth() - layout.getWallThickness() * 2f;
+            paddleBounds.x = layout.getWallThickness();
+            return;
+        }
+        paddleBounds.width = getBasePaddleWidthValue();
+        paddleBounds.x = basePaddleX;
         clampPaddleWithinWalls();
+        basePaddleX = paddleBounds.x;
+    }
+
+    private float getBasePaddleWidthValue() {
+        return basePaddleWidth * currentPaddleScale;
     }
 
     private boolean intersectsCircleRectangle(Vector2 center, float radius, Rectangle rectangle) {
