@@ -593,33 +593,58 @@ public final class BreakoutWorld {
         if (balls.isEmpty()) {
             return;
         }
-        BallState source = balls.first();
-        Vector2 baseVelocity = source.getVelocity().isZero(0.001f)
-                ? new Vector2(0f, GameBalanceConfig.BALL_SPEED)
-                : new Vector2(source.getVelocity());
+        if (!isSplitBallActive() && balls.size > 1) {
+            for (BallState ball : balls) {
+                applySplitBall(ball);
+            }
+            return;
+        }
+        Array<BallState> sources = new Array<>();
+        for (BallState ball : balls) {
+            sources.add(ball.copy());
+        }
         int splitCount = Math.max(3, GameBalanceConfig.SPLIT_BALL_COUNT);
         float spreadStep = 44f / (splitCount - 1f);
         float speed = GameBalanceConfig.BALL_SPEED;
         balls.clear();
-        for (int index = 0; index < splitCount; index++) {
-            float angle = -22f + spreadStep * index;
-            BallState splitBall = createDerivedBall(
-                    source.getCenter(),
-                    baseVelocity.cpy().nor().rotateDeg(angle).scl(speed),
-                    1,
-                    GameBalanceConfig.SPLIT_BALL_SCALE,
-                    1f,
-                    BallState.VisualStyle.NORMAL,
-                    NORMAL_BALL_COLOR
-            );
-            balls.add(splitBall);
+        for (BallState source : sources) {
+            Vector2 baseVelocity = source.getVelocity().isZero(0.001f)
+                    ? new Vector2(0f, GameBalanceConfig.BALL_SPEED)
+                    : new Vector2(source.getVelocity());
+            for (int index = 0; index < splitCount; index++) {
+                float angle = -22f + spreadStep * index;
+                BallState splitBall = createDerivedBall(
+                        source.getCenter(),
+                        baseVelocity.cpy().nor().rotateDeg(angle).scl(speed),
+                        1,
+                        GameBalanceConfig.SPLIT_BALL_SCALE,
+                        1f,
+                        BallState.VisualStyle.NORMAL,
+                        NORMAL_BALL_COLOR
+                );
+                splitBall.setSplit(true);
+                balls.add(splitBall);
+            }
         }
         currentBallDamageRemaining = 0f;
         ballLaunched = true;
     }
 
+    private void applySplitBall(BallState ball) {
+        currentBallDamageRemaining = 0f;
+        ball.setDamage(1);
+        ball.setExplosive(false);
+        ball.setSplit(true);
+        ball.setRadiusScale(GameBalanceConfig.SPLIT_BALL_SCALE);
+        ball.setSpeedMultiplier(1f);
+        ball.setVisualStyle(BallState.VisualStyle.NORMAL);
+        ball.setColorTint(NORMAL_BALL_COLOR);
+        normalizeBallVelocity(ball, GameBalanceConfig.BALL_SPEED);
+    }
+
     private void applyFireBall(BallState ball, int damage) {
         ball.setExplosive(false);
+        ball.setSplit(false);
         ball.setRadiusScale(1f);
         ball.setSpeedMultiplier(1f);
         ball.setVisualStyle(BallState.VisualStyle.FIRE);
@@ -637,6 +662,7 @@ public final class BreakoutWorld {
             ball.setVisualStyle(BallState.VisualStyle.NORMAL);
             ball.setColorTint(NORMAL_BALL_COLOR);
             ball.setExplosive(true);
+            ball.setSplit(false);
             normalizeBallVelocity(ball, GameBalanceConfig.BALL_SPEED);
         }
     }
@@ -646,6 +672,7 @@ public final class BreakoutWorld {
         for (BallState ball : balls) {
             ball.setDamage(1);
             ball.setExplosive(false);
+            ball.setSplit(false);
             ball.setRadiusScale(GameBalanceConfig.SPEED_BALL_SCALE);
             ball.setSpeedMultiplier(GameBalanceConfig.SPEED_BALL_MULTIPLIER);
             ball.setVisualStyle(BallState.VisualStyle.SPEED);
@@ -689,6 +716,15 @@ public final class BreakoutWorld {
             Color tint
     ) {
         return new BallState(center, velocity, damage, radiusScale, speedMultiplier, style, tint);
+    }
+
+    private boolean isSplitBallActive() {
+        for (BallState ball : balls) {
+            if (ball.isSplit()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void normalizeBallVelocity(BallState ball, float targetSpeed) {
@@ -764,6 +800,7 @@ public final class BreakoutWorld {
                 NORMAL_BALL_COLOR
         );
         ball.setExplosive(false);
+        ball.setSplit(false);
         balls.add(ball);
     }
 
