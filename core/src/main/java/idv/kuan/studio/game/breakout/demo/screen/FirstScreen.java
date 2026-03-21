@@ -44,6 +44,7 @@ public final class FirstScreen implements Screen {
     private static final float FORTIFIED_BAND_HEIGHT = 16f;
     private static final int FLAME_PARTICLE_COUNT = 14;
     private static final int SMOKE_PARTICLE_COUNT = 10;
+    private static final int BLAST_SMOKE_PARTICLE_COUNT = 6;
     private static final int MAX_CRACK_SEGMENTS = 5;
     private static final float ITEM_ICON_MARGIN = 10f;
     private static final float GAME_OVER_MUSIC_FADE_DURATION = 1.1f;
@@ -159,6 +160,14 @@ public final class FirstScreen implements Screen {
         int brickHitPoints = world.consumeBrickHitPoints();
         if (brickHitPoints > 0) {
             audio.playBrickHit(brickHitPoints);
+        }
+        ItemType impactSoundType = world.consumeImpactSoundType();
+        if (impactSoundType != null) {
+            if (impactSoundType == ItemType.BALL_BLAST) {
+                audio.playBlastImpact();
+            } else {
+                audio.playPickup(impactSoundType);
+            }
         }
         if (world.consumeBounceEvent()) {
             audio.playBounce();
@@ -549,10 +558,11 @@ public final class FirstScreen implements Screen {
             renderFlameTrail(ball);
         }
         if (ball.isExplosive()) {
+            renderBlastSmokeTrail(ball);
             float pulse = 0.88f + 0.12f * MathUtils.sin(world.getElapsedTime() * 9f);
             float radius = world.getBallRadius(ball);
-            shapeRenderer.setColor(1f, 0.74f, 0.32f, 0.18f);
-            shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, radius * 1.95f * pulse);
+            shapeRenderer.setColor(1f, 0.72f, 0.24f, 0.18f);
+            shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, radius * 1.85f * pulse);
         }
         if (ball.getDamage() >= 3 && isMaxPowerFlashOn(world.getElapsedTime())) {
             float radius = world.getBallRadius(ball);
@@ -577,8 +587,16 @@ public final class FirstScreen implements Screen {
             return;
         }
         if (ball.isExplosive()) {
-            shapeRenderer.setColor(1f, 0.94f, 0.72f, 0.42f);
-            shapeRenderer.circle(ball.getCenter().x + radius * 0.12f, ball.getCenter().y + radius * 0.08f, radius * 0.16f);
+            shapeRenderer.setColor(0.12f, 0.1f, 0.09f, 0.92f);
+            shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, radius * 0.58f);
+            for (int index = 0; index < 5; index++) {
+                float angle = index * 72f + world.getElapsedTime() * 12f;
+                Vector2 ember = new Vector2(ball.getCenter()).mulAdd(new Vector2(1f, 0f).setAngleDeg(angle), radius * 0.36f);
+                shapeRenderer.setColor(index % 2 == 0 ? 0.24f : 0.16f, 0.14f, 0.12f, 0.85f);
+                shapeRenderer.circle(ember.x, ember.y, radius * (index % 2 == 0 ? 0.13f : 0.1f));
+            }
+            shapeRenderer.setColor(1f, 0.96f, 0.76f, 0.52f);
+            shapeRenderer.circle(ball.getCenter().x - radius * 0.14f, ball.getCenter().y + radius * 0.18f, radius * 0.18f);
             return;
         }
         shapeRenderer.setColor(1f, 1f, 1f, 0.3f);
@@ -650,6 +668,31 @@ public final class FirstScreen implements Screen {
                 shapeRenderer.setColor(0.9f, 0.93f, 0.96f, alpha);
             }
             shapeRenderer.circle(x, y, Math.max(radius, 1.4f));
+        }
+    }
+
+    private void renderBlastSmokeTrail(BallState ball) {
+        Vector2 direction = new Vector2(ball.getVelocity());
+        if (direction.isZero(0.001f)) {
+            direction.set(0f, 1f);
+        } else {
+            direction.nor();
+        }
+        Vector2 backward = new Vector2(direction).scl(-1f);
+        Vector2 side = new Vector2(-direction.y, direction.x);
+        float baseRadius = world.getBallRadius(ball);
+        float elapsed = world.getElapsedTime();
+        for (int index = 0; index < BLAST_SMOKE_PARTICLE_COUNT; index++) {
+            float progress = (index + MathUtils.random()) / BLAST_SMOKE_PARTICLE_COUNT;
+            float distance = baseRadius * (2.8f + progress * 8.6f);
+            float lateralOffset = MathUtils.sin(elapsed * (6f + index) + index * 1.9f) * baseRadius * 0.2f
+                    + MathUtils.random(-1f, 1f) * baseRadius * (0.9f - progress * 0.35f);
+            float radius = baseRadius * (0.95f - progress * 0.45f);
+            float alpha = 0.2f * (1f - progress);
+            float x = ball.getCenter().x + backward.x * distance + side.x * lateralOffset;
+            float y = ball.getCenter().y + backward.y * distance + side.y * lateralOffset;
+            shapeRenderer.setColor(0.94f, 0.96f, 0.98f, alpha);
+            shapeRenderer.circle(x, y, Math.max(radius, 1.2f));
         }
     }
 

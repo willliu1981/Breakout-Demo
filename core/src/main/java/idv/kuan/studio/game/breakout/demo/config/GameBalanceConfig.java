@@ -48,7 +48,7 @@ public final class GameBalanceConfig {
     public static final float BLAST_RADIUS = getFloat("blastRadius", 190f);
     public static final float SPEED_BALL_SCALE = getFloat("speedBallScale", 0.8f);
     public static final float SPEED_BALL_MULTIPLIER = getFloat("speedBallMultiplier", 1.5f);
-    public static final float FULL_PADDLE_DURATION = getFloat("fullPaddleDuration", 10f);
+    public static final float FULL_PADDLE_DURATION = getFloat("fullPaddleDuration", 6f);
     public static final float BRICK_LINEAR_FRICTION = getFloat("brickLinearFriction", 0.9f);
     public static final float BRICK_BOUNCE_FACTOR = getFloat("brickBounceFactor", 0.82f);
     public static final float BRICK_MIN_SPEED = getFloat("brickMinSpeed", 18f);

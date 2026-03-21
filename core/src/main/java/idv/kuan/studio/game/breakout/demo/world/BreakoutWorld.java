@@ -24,6 +24,7 @@ import java.util.Random;
 public final class BreakoutWorld {
     private static final Color NORMAL_BALL_COLOR = Color.valueOf("fff0b3");
     private static final Color SPEED_BALL_COLOR = Color.valueOf("8ddcff");
+    private static final Color BLAST_BALL_COLOR = Color.valueOf("ffbd45");
 
     private final BreakoutSceneLayout layout;
     private final GameLevel level;
@@ -43,6 +44,7 @@ public final class BreakoutWorld {
     private boolean victoryPending;
     private boolean defeatPending;
     private int pendingBrickHitPoints;
+    private ItemType pendingImpactSoundType;
     private int score;
     private int respawnsRemaining;
     private float currentPaddleScale;
@@ -561,7 +563,11 @@ public final class BreakoutWorld {
             if (!penetrates && !collideWithBrick(ball, brick, previousCenter)) {
                 continue;
             }
-            queueBrickHit(brick.getMaxHitPoints());
+            if (ball.isExplosive()) {
+                pendingImpactSoundType = ItemType.BALL_BLAST;
+            } else {
+                queueBrickHit(brick.getMaxHitPoints());
+            }
             boolean destroyed = brick.applyHit(ball.getDamage());
             score += 1;
             applyBrickImpact(ball, brick);
@@ -673,7 +679,7 @@ public final class BreakoutWorld {
             return;
         }
         ItemType[] itemTypes = getAvailableItemTypes();
-        ItemType type = itemTypes[random.nextInt(itemTypes.length)];
+        ItemType type = selectDroppedItemType(itemTypes);
         float size = GameBalanceConfig.ITEM_SIZE;
         Rectangle bounds = brick.getBounds();
         float x = bounds.x + (bounds.width - size) * 0.5f;
@@ -710,6 +716,32 @@ public final class BreakoutWorld {
             return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE, ItemType.PADDLE_SHRINK };
         }
         return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE };
+    }
+
+    private ItemType selectDroppedItemType(ItemType[] itemTypes) {
+        if (level.ordinal() < GameLevel.LEVEL_SEVEN.ordinal()) {
+            return itemTypes[random.nextInt(itemTypes.length)];
+        }
+        float totalWeight = 0f;
+        for (ItemType itemType : itemTypes) {
+            totalWeight += getItemDropWeight(itemType);
+        }
+        float rolled = random.nextFloat() * totalWeight;
+        float accumulated = 0f;
+        for (ItemType itemType : itemTypes) {
+            accumulated += getItemDropWeight(itemType);
+            if (rolled <= accumulated) {
+                return itemType;
+            }
+        }
+        return itemTypes[itemTypes.length - 1];
+    }
+
+    private float getItemDropWeight(ItemType itemType) {
+        if (level.ordinal() >= GameLevel.LEVEL_SEVEN.ordinal() && itemType == ItemType.PADDLE_FULL) {
+            return 0.2f;
+        }
+        return 1f;
     }
 
     private void applyBrickImpact(BallState ball, BrickBlock brick) {
@@ -864,7 +896,7 @@ public final class BreakoutWorld {
             ball.setRadiusScale(1f);
             ball.setSpeedMultiplier(1f);
             ball.setVisualStyle(BallState.VisualStyle.NORMAL);
-            ball.setColorTint(NORMAL_BALL_COLOR);
+            ball.setColorTint(BLAST_BALL_COLOR);
             ball.setExplosive(true);
             normalizeBallVelocity(ball, GameBalanceConfig.BALL_SPEED);
         }
@@ -1040,6 +1072,12 @@ public final class BreakoutWorld {
     public boolean consumeMissEvent() {
         boolean value = missPending;
         missPending = false;
+        return value;
+    }
+
+    public ItemType consumeImpactSoundType() {
+        ItemType value = pendingImpactSoundType;
+        pendingImpactSoundType = null;
         return value;
     }
 

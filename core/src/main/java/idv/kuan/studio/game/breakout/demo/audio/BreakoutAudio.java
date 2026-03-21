@@ -14,6 +14,7 @@ public final class BreakoutAudio {
     private static final String PICKUP_POWER_SOUND_PATH = "audio/pickup-power.wav";
     private static final String PICKUP_SPLIT_SOUND_PATH = "audio/pickup-split.wav";
     private static final String PICKUP_BLAST_SOUND_PATH = "audio/pickup-blast.wav";
+    private static final String BLAST_IMPACT_SOUND_PATH = "audio/blast-impact.wav";
     private static final String PICKUP_SPEED_SOUND_PATH = "audio/pickup-speed.wav";
     private static final String PICKUP_WIDTH_SOUND_PATH = "audio/pickup-width.wav";
     private static final String PICKUP_FULL_SOUND_PATH = "audio/pickup-full.wav";
@@ -29,6 +30,7 @@ public final class BreakoutAudio {
     private final Sound pickupPowerSound;
     private final Sound pickupSplitSound;
     private final Sound pickupBlastSound;
+    private final Sound blastImpactSound;
     private final Sound pickupSpeedSound;
     private final Sound pickupWidthSound;
     private final Sound pickupFullSound;
@@ -48,6 +50,7 @@ public final class BreakoutAudio {
         pickupPowerSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_POWER_SOUND_PATH));
         pickupSplitSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_SPLIT_SOUND_PATH));
         pickupBlastSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_BLAST_SOUND_PATH));
+        blastImpactSound = Gdx.audio.newSound(Gdx.files.internal(BLAST_IMPACT_SOUND_PATH));
         pickupSpeedSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_SPEED_SOUND_PATH));
         pickupWidthSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_WIDTH_SOUND_PATH));
         pickupFullSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_FULL_SOUND_PATH));
@@ -85,7 +88,7 @@ public final class BreakoutAudio {
      * ?剜?????單???     */
     public void playPickup(ItemType itemType) {
         switch (itemType) {
-            case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f);
+            case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f, 1.14f, 0f);
             case BALL_DAMAGE -> pickupPowerSound.play(0.75f);
             case PADDLE_SCALE -> pickupWidthSound.play(0.75f);
             case PADDLE_FULL -> pickupFullSound.play(0.8f);
@@ -94,6 +97,10 @@ public final class BreakoutAudio {
             case BALL_BLAST -> pickupBlastSound.play(0.78f);
             case BALL_SPEED -> pickupSpeedSound.play(0.8f);
         }
+    }
+
+    public void playBlastImpact() {
+        blastImpactSound.play(0.78f);
     }
 
     /**
@@ -159,6 +166,7 @@ public final class BreakoutAudio {
         pickupPowerSound.dispose();
         pickupSplitSound.dispose();
         pickupBlastSound.dispose();
+        blastImpactSound.dispose();
         pickupSpeedSound.dispose();
         pickupWidthSound.dispose();
         pickupFullSound.dispose();
