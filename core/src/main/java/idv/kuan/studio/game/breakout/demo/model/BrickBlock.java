@@ -88,7 +88,7 @@ public final class BrickBlock {
      * 判斷是否為硬質磚塊。
      */
     public boolean isHardMaterial() {
-        return material == BrickMaterial.HARD;
+        return material.isReinforced();
     }
 
     /**

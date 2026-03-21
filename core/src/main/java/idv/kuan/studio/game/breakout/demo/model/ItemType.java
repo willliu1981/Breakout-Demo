@@ -8,7 +8,8 @@ import com.badlogic.gdx.graphics.Color;
 public enum ItemType {
     EXTRA_RESPAWN(Color.valueOf("90f29c")),
     BALL_DAMAGE(Color.valueOf("ff974d")),
-    PADDLE_SCALE(Color.valueOf("7ee0ff"));
+    PADDLE_SCALE(Color.valueOf("7ee0ff")),
+    PADDLE_SHRINK(Color.valueOf("ff7aa8"));
 
     private final Color color;
 

@@ -39,6 +39,8 @@ public final class FirstScreen implements Screen {
     private static final Color OVERLAY_COLOR = new Color(0f, 0f, 0f, 0.2f);
     private static final float HARD_STRIPE_SPACING = 22f;
     private static final float HARD_STRIPE_WIDTH = 8f;
+    private static final float REINFORCED_STRIPE_WIDTH = 6f;
+    private static final float FORTIFIED_BAND_HEIGHT = 16f;
     private static final int FLAME_PARTICLE_COUNT = 14;
     private static final int SMOKE_PARTICLE_COUNT = 10;
     private static final int MAX_CRACK_SEGMENTS = 5;
@@ -147,6 +149,10 @@ public final class FirstScreen implements Screen {
     /**
      * ?剜??撟蝝舐??１??????蝞??     */
     private void playPendingSounds() {
+        int brickHitPoints = world.consumeBrickHitPoints();
+        if (brickHitPoints > 0) {
+            audio.playBrickHit(brickHitPoints);
+        }
         if (world.consumeBounceEvent()) {
             audio.playBounce();
         }
@@ -228,19 +234,7 @@ public final class FirstScreen implements Screen {
             shapeRenderer.setColor(brick.getPrimaryColor());
             shapeRenderer.rect(bounds.x, bounds.y, originX, originY, bounds.width, bounds.height, 1f, 1f, brick.getRotationDegrees());
             if (brick.isHardMaterial()) {
-                shapeRenderer.setColor(brick.getSecondaryColor());
-                for (float offset = -bounds.height; offset < bounds.width; offset += HARD_STRIPE_SPACING) {
-                    float localStartX = Math.max(0f, offset);
-                    float localEndX = Math.min(bounds.width, offset + bounds.height);
-                    if (localEndX <= localStartX) {
-                        continue;
-                    }
-                    float localStartY = localStartX - offset;
-                    float localEndY = localEndX - offset;
-                    Vector2 start = localToWorld(bounds, brick.getRotationDegrees(), localStartX, localStartY);
-                    Vector2 end = localToWorld(bounds, brick.getRotationDegrees(), localEndX, localEndY);
-                    shapeRenderer.rectLine(start.x, start.y, end.x, end.y, HARD_STRIPE_WIDTH);
-                }
+                renderBrickArmor(brick, bounds);
             }
             Vector2 shineOrigin = localToWorld(bounds, brick.getRotationDegrees(), 0f, bounds.height - 8f);
             shapeRenderer.setColor(1f, 1f, 1f, 0.2f);
@@ -248,6 +242,63 @@ public final class FirstScreen implements Screen {
             renderBrickCracks(brick, bounds);
         }
         shapeRenderer.end();
+    }
+
+    private void renderBrickArmor(BrickBlock brick, Rectangle bounds) {
+        renderForwardStripes(bounds, brick.getRotationDegrees(), brick.getSecondaryColor(), HARD_STRIPE_WIDTH, HARD_STRIPE_SPACING);
+        if (brick.getMaxHitPoints() >= 3) {
+            Color crossColor = new Color(brick.getSecondaryColor()).lerp(Color.WHITE, 0.18f);
+            renderBackwardStripes(bounds, brick.getRotationDegrees(), crossColor, REINFORCED_STRIPE_WIDTH, HARD_STRIPE_SPACING + 4f);
+        }
+        if (brick.getMaxHitPoints() >= 4) {
+            renderFortifiedCore(bounds, brick.getRotationDegrees(), brick.getSecondaryColor());
+        }
+    }
+
+    private void renderForwardStripes(Rectangle bounds, float rotationDegrees, Color color, float stripeWidth, float spacing) {
+        shapeRenderer.setColor(color);
+        for (float offset = -bounds.height; offset < bounds.width; offset += spacing) {
+            float localStartX = Math.max(0f, offset);
+            float localEndX = Math.min(bounds.width, offset + bounds.height);
+            if (localEndX <= localStartX) {
+                continue;
+            }
+            float localStartY = localStartX - offset;
+            float localEndY = localEndX - offset;
+            Vector2 start = localToWorld(bounds, rotationDegrees, localStartX, localStartY);
+            Vector2 end = localToWorld(bounds, rotationDegrees, localEndX, localEndY);
+            shapeRenderer.rectLine(start.x, start.y, end.x, end.y, stripeWidth);
+        }
+    }
+
+    private void renderBackwardStripes(Rectangle bounds, float rotationDegrees, Color color, float stripeWidth, float spacing) {
+        shapeRenderer.setColor(color);
+        for (float offset = 0f; offset < bounds.width + bounds.height; offset += spacing) {
+            float localStartX = Math.max(0f, offset - bounds.height);
+            float localEndX = Math.min(bounds.width, offset);
+            if (localEndX <= localStartX) {
+                continue;
+            }
+            float localStartY = offset - localStartX;
+            float localEndY = offset - localEndX;
+            Vector2 start = localToWorld(bounds, rotationDegrees, localStartX, localStartY);
+            Vector2 end = localToWorld(bounds, rotationDegrees, localEndX, localEndY);
+            shapeRenderer.rectLine(start.x, start.y, end.x, end.y, stripeWidth);
+        }
+    }
+
+    private void renderFortifiedCore(Rectangle bounds, float rotationDegrees, Color color) {
+        float insetX = bounds.width * 0.12f;
+        float insetY = bounds.height * 0.18f;
+        float coreWidth = bounds.width - insetX * 2f;
+        float coreHeight = bounds.height - insetY * 2f;
+        Vector2 coreOrigin = localToWorld(bounds, rotationDegrees, insetX, insetY);
+        shapeRenderer.setColor(new Color(color).lerp(Color.WHITE, 0.12f));
+        shapeRenderer.rect(coreOrigin.x, coreOrigin.y, coreWidth * 0.5f, coreHeight * 0.5f, coreWidth, coreHeight, 1f, 1f, rotationDegrees);
+
+        Vector2 bandOrigin = localToWorld(bounds, rotationDegrees, insetX, bounds.height * 0.5f - FORTIFIED_BAND_HEIGHT * 0.5f);
+        shapeRenderer.setColor(0.96f, 0.98f, 1f, 0.34f);
+        shapeRenderer.rect(bandOrigin.x, bandOrigin.y, coreWidth * 0.5f, FORTIFIED_BAND_HEIGHT * 0.5f, coreWidth, FORTIFIED_BAND_HEIGHT, 1f, 1f, rotationDegrees);
     }
 
     /**
@@ -318,6 +369,7 @@ public final class FirstScreen implements Screen {
             switch (item.getType()) {
                 case EXTRA_RESPAWN -> renderLifeItemIcon(bounds);
                 case PADDLE_SCALE -> renderWidthItemIcon(bounds);
+                case PADDLE_SHRINK -> renderShrinkItemIcon(bounds);
                 case BALL_DAMAGE -> renderPowerItemIcon(bounds);
             }
         }
@@ -372,6 +424,22 @@ public final class FirstScreen implements Screen {
         shapeRenderer.setColor(1f, 0.58f, 0.18f, 1f);
         shapeRenderer.triangle(centerX, bounds.y + bounds.height * 0.84f, centerX - bounds.width * 0.13f, bounds.y + bounds.height * 0.44f, centerX + bounds.width * 0.13f, bounds.y + bounds.height * 0.44f);
         shapeRenderer.circle(centerX, bottom + bounds.height * 0.18f, bounds.width * 0.1f);
+    }
+
+    private void renderShrinkItemIcon(Rectangle bounds) {
+        shapeRenderer.setColor(1f, 0.56f, 0.72f, 0.18f);
+        shapeRenderer.circle(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f, bounds.width * 0.45f);
+        shapeRenderer.setColor(ItemType.PADDLE_SHRINK.getColor());
+        float centerY = bounds.y + bounds.height * 0.5f;
+        float leftTip = bounds.x + ITEM_ICON_MARGIN;
+        float rightTip = bounds.x + bounds.width - ITEM_ICON_MARGIN;
+        float bodyLeft = bounds.x + bounds.width * 0.38f;
+        float bodyRight = bounds.x + bounds.width * 0.62f;
+        float halfHeight = bounds.height * 0.12f;
+        float arrowSize = bounds.width * 0.16f;
+        shapeRenderer.rect(bodyLeft, centerY - halfHeight, bodyRight - bodyLeft, halfHeight * 2f);
+        shapeRenderer.triangle(bodyLeft, centerY, leftTip, centerY + arrowSize, leftTip, centerY - arrowSize);
+        shapeRenderer.triangle(bodyRight, centerY, rightTip, centerY + arrowSize, rightTip, centerY - arrowSize);
     }
 
     /**
@@ -448,7 +516,7 @@ public final class FirstScreen implements Screen {
         font.draw(batch, level.getTitle(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 36f);
         font.draw(batch, AppText.HUD_SCORE + world.getScore(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 96f);
         font.draw(batch, AppText.HUD_BALL + world.getCurrentBallCount() + "/" + world.getMaxBallCount(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
-        font.draw(batch, AppText.HUD_DAMAGE + world.getCurrentBallDamage(), layout.getWallThickness() + 36f, layout.getWallThickness() + 144f);
+        font.draw(batch, AppText.HUD_DAMAGE + formatDamageHud(), layout.getWallThickness() + 36f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_PADDLE + String.format("%.1fx", world.getCurrentPaddleScale()), layout.getWallThickness() + 36f, layout.getWallThickness() + 204f);
         font.draw(batch, AppText.HUD_TOTAL + scoreRepository.getTotalScore(), layout.getWorldWidth() - 420f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_TIME + formatElapsedTime(world.getElapsedTime()), layout.getWorldWidth() - 420f, layout.getWallThickness() + 84f);
@@ -514,6 +582,13 @@ public final class FirstScreen implements Screen {
         int minutes = totalSeconds / 60;
         int seconds = totalSeconds % 60;
         return String.format("%02d:%02d", minutes, seconds);
+    }
+
+    private String formatDamageHud() {
+        if (world.getCurrentBallDamageRemaining() <= 0f || world.getCurrentBallDamage() <= 1) {
+            return Integer.toString(world.getCurrentBallDamage());
+        }
+        return world.getCurrentBallDamage() + " (" + (int) Math.ceil(world.getCurrentBallDamageRemaining()) + "s)";
     }
 
     /**

@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import idv.kuan.studio.game.breakout.demo.config.AppConfig;
 import idv.kuan.studio.game.breakout.demo.config.GameBalanceConfig;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
 import idv.kuan.studio.game.breakout.demo.model.BrickFragment;
@@ -37,10 +38,12 @@ public final class BreakoutWorld {
     private boolean missPending;
     private boolean victoryPending;
     private boolean defeatPending;
+    private int pendingBrickHitPoints;
     private int score;
     private int respawnsRemaining;
     private int currentBallDamage;
     private float currentPaddleScale;
+    private float currentBallDamageRemaining;
     private float elapsedTime;
     private ItemType pendingPickupType;
     private GameResult result;
@@ -71,7 +74,12 @@ public final class BreakoutWorld {
      * 依照關卡型別建立磚塊配置。
      */
     private Array<BrickBlock> createBricks() {
-        return level == GameLevel.LEVEL_TWO ? createLevelTwoBricks() : createLevelOneBricks();
+        return switch (level) {
+            case LEVEL_ONE -> createLevelOneBricks();
+            case LEVEL_TWO -> createLevelTwoBricks();
+            case LEVEL_THREE -> createLevelThreeBricks();
+            case LEVEL_FOUR -> createLevelFourBricks();
+        };
     }
 
     /**
@@ -118,6 +126,66 @@ public final class BreakoutWorld {
     }
 
     /**
+     * 建立第三關六排磚牆，越上層硬度越高。
+     */
+    private Array<BrickBlock> createLevelThreeBricks() {
+        Array<BrickBlock> created = new Array<>();
+        Color[] colorPool = createColorPool();
+        Array<Rectangle> bounds = layout.createBrickBounds(GameBalanceConfig.LEVEL_THREE_ROWS);
+
+        for (int index = 0; index < bounds.size; index++) {
+            int row = index / AppConfig.BRICK_COLUMNS;
+            int column = index % AppConfig.BRICK_COLUMNS;
+            BrickMaterial material = determineLevelThreeMaterial(row, column);
+            created.add(createBrick(bounds.get(index), colorPool, 0f, material));
+        }
+        return created;
+    }
+
+    private BrickMaterial determineLevelThreeMaterial(int row, int column) {
+        return switch (row) {
+            case 0 -> BrickMaterial.FORTIFIED;
+            case 1 -> BrickMaterial.REINFORCED;
+            case 2 -> column % 2 == 0 ? BrickMaterial.REINFORCED : BrickMaterial.HARD;
+            case 3 -> BrickMaterial.HARD;
+            case 4 -> column % 2 == 0 ? BrickMaterial.HARD : BrickMaterial.NORMAL;
+            default -> BrickMaterial.NORMAL;
+        };
+    }
+
+    private Array<BrickBlock> createLevelFourBricks() {
+        Array<BrickBlock> created = new Array<>();
+        Color[] colorPool = createColorPool();
+        Array<Rectangle> bounds = layout.createBrickBounds(GameBalanceConfig.LEVEL_FOUR_ROWS);
+
+        for (int index = 0; index < bounds.size; index++) {
+            int row = index / AppConfig.BRICK_COLUMNS;
+            int column = index % AppConfig.BRICK_COLUMNS;
+            if ((row % 2 == 0 && (column == 0 || column == AppConfig.BRICK_COLUMNS - 1))
+                    || (row % 2 == 1 && (column == 4 || column == 5))) {
+                continue;
+            }
+            float rotation = ((row + column) % 2 == 0 ? -1f : 1f) * (8f + row * 2f);
+            BrickMaterial material = determineLevelFourMaterial(row, column);
+            created.add(createBrick(bounds.get(index), colorPool, rotation, material));
+        }
+        return created;
+    }
+
+    private BrickMaterial determineLevelFourMaterial(int row, int column) {
+        if (row <= 1 && column >= 2 && column <= 7) {
+            return BrickMaterial.FORTIFIED;
+        }
+        if (row <= 3 && (column == 2 || column == 7)) {
+            return BrickMaterial.REINFORCED;
+        }
+        if ((row + column) % 3 == 0) {
+            return BrickMaterial.HARD;
+        }
+        return BrickMaterial.NORMAL;
+    }
+
+    /**
      * 判斷新磚塊是否與既有磚塊過於接近。
      */
     private boolean overlapsExisting(Array<BrickBlock> created, Rectangle candidate) {
@@ -142,9 +210,14 @@ public final class BreakoutWorld {
         Color primaryColor = colorPool[MathUtils.random(colorPool.length - 1)];
         boolean hardMaterial = random.nextFloat() < GameBalanceConfig.HARD_BRICK_CHANCE;
         BrickMaterial material = hardMaterial ? BrickMaterial.HARD : BrickMaterial.NORMAL;
-        int hitPoints = hardMaterial ? GameBalanceConfig.HARD_BRICK_HIT_POINTS : GameBalanceConfig.BASE_BRICK_HIT_POINTS;
         Color secondaryColor = new Color(primaryColor).lerp(Color.WHITE, 0.35f);
-        return new BrickBlock(bounds, primaryColor, secondaryColor, material, rotationDegrees, hitPoints);
+        return new BrickBlock(bounds, primaryColor, secondaryColor, material, rotationDegrees, material.getHitPoints());
+    }
+
+    private BrickBlock createBrick(Rectangle bounds, Color[] colorPool, float rotationDegrees, BrickMaterial material) {
+        Color primaryColor = colorPool[MathUtils.random(colorPool.length - 1)];
+        Color secondaryColor = new Color(primaryColor).lerp(Color.WHITE, 0.35f);
+        return new BrickBlock(bounds, primaryColor, secondaryColor, material, rotationDegrees, material.getHitPoints());
     }
 
     /**
@@ -187,6 +260,7 @@ public final class BreakoutWorld {
      */
     public void update(float delta, float paddleDirection, Float paddleTargetX, boolean launchRequested) {
         updatePaddle(delta, paddleDirection, paddleTargetX);
+        updateTemporaryModifiers(delta);
         updateBrickFragments(delta);
         if (result != GameResult.IN_PROGRESS) {
             return;
@@ -289,9 +363,9 @@ public final class BreakoutWorld {
             if (!penetrates && !collideWithBrick(brick, previousCenter)) {
                 continue;
             }
+            queueBrickHit(brick.getMaxHitPoints());
             boolean destroyed = brick.applyHit(currentBallDamage);
             score += 1;
-            queueBounce();
             if (destroyed) {
                 spawnBrickFragments(brick);
                 trySpawnItem(brick);
@@ -417,13 +491,20 @@ public final class BreakoutWorld {
         if (random.nextFloat() > GameBalanceConfig.ITEM_DROP_CHANCE) {
             return;
         }
-        ItemType[] itemTypes = ItemType.values();
+        ItemType[] itemTypes = getAvailableItemTypes();
         ItemType type = itemTypes[random.nextInt(itemTypes.length)];
         float size = GameBalanceConfig.ITEM_SIZE;
         Rectangle bounds = brick.getBounds();
         float x = bounds.x + (bounds.width - size) * 0.5f;
         float y = bounds.y + (bounds.height - size) * 0.5f;
         fallingItems.add(new FallingItem(type, new Rectangle(x, y, size, size), new Vector2(0f, -GameBalanceConfig.ITEM_FALL_SPEED)));
+    }
+
+    private ItemType[] getAvailableItemTypes() {
+        if (level == GameLevel.LEVEL_FOUR) {
+            return ItemType.values();
+        }
+        return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE };
     }
 
     /**
@@ -511,11 +592,28 @@ public final class BreakoutWorld {
     private void applyItem(ItemType type) {
         switch (type) {
             case EXTRA_RESPAWN -> respawnsRemaining = Math.min(maxRespawns, respawnsRemaining + GameBalanceConfig.EXTRA_RESPAWN_GAIN);
-            case BALL_DAMAGE -> currentBallDamage = Math.min(GameBalanceConfig.MAX_BALL_DAMAGE, currentBallDamage + GameBalanceConfig.BALL_DAMAGE_GAIN);
+            case BALL_DAMAGE -> {
+                currentBallDamage = Math.min(GameBalanceConfig.MAX_BALL_DAMAGE, currentBallDamage + GameBalanceConfig.BALL_DAMAGE_GAIN);
+                currentBallDamageRemaining = GameBalanceConfig.BALL_DAMAGE_DURATION;
+            }
             case PADDLE_SCALE -> {
                 currentPaddleScale = Math.min(GameBalanceConfig.MAX_PADDLE_SCALE, currentPaddleScale + GameBalanceConfig.PADDLE_SCALE_GAIN);
                 updatePaddleWidth();
             }
+            case PADDLE_SHRINK -> {
+                currentPaddleScale = Math.max(GameBalanceConfig.MIN_PADDLE_SCALE, currentPaddleScale - GameBalanceConfig.PADDLE_SHRINK_GAIN);
+                updatePaddleWidth();
+            }
+        }
+    }
+
+    private void updateTemporaryModifiers(float delta) {
+        if (currentBallDamageRemaining <= 0f) {
+            return;
+        }
+        currentBallDamageRemaining = Math.max(0f, currentBallDamageRemaining - delta);
+        if (currentBallDamageRemaining == 0f) {
+            currentBallDamage = 1;
         }
     }
 
@@ -569,6 +667,7 @@ public final class BreakoutWorld {
      */
     private void resetActiveModifiers() {
         currentBallDamage = 1;
+        currentBallDamageRemaining = 0f;
         currentPaddleScale = 1f;
         updatePaddleWidth();
     }
@@ -580,10 +679,20 @@ public final class BreakoutWorld {
         bouncePending = true;
     }
 
+    private void queueBrickHit(int hitPoints) {
+        pendingBrickHitPoints = Math.max(pendingBrickHitPoints, hitPoints);
+    }
+
     /**
      * 取出並清除碰撞音效事件。
      */
     public boolean consumeBounceEvent() { boolean value = bouncePending; bouncePending = false; return value; }
+
+    public int consumeBrickHitPoints() {
+        int value = pendingBrickHitPoints;
+        pendingBrickHitPoints = 0;
+        return value;
+    }
 
     /**
      * 取出並清除落球音效事件。
@@ -664,6 +773,8 @@ public final class BreakoutWorld {
      * 取得目前白球攻擊力。
      */
     public int getCurrentBallDamage() { return currentBallDamage; }
+
+    public float getCurrentBallDamageRemaining() { return currentBallDamageRemaining; }
 
     /**
      * 取得目前橫桿長度倍率。

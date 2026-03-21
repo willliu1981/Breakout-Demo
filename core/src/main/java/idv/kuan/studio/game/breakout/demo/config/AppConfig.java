@@ -3,6 +3,7 @@ package idv.kuan.studio.game.breakout.demo.config;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
@@ -42,17 +43,35 @@ public final class AppConfig {
 
     private static Properties loadProperties() {
         Properties properties = new Properties();
-        FileHandle file = Gdx.files.internal(CONFIG_PATH);
-        if (!file.exists()) {
-            return properties;
-        }
-
-        try (InputStream inputStream = file.read()) {
+        try (InputStream inputStream = openConfigStream()) {
+            if (inputStream == null) {
+                return properties;
+            }
             properties.load(inputStream);
         } catch (IOException exception) {
-            throw new IllegalStateException("Failed to load config: " + file.path(), exception);
+            throw new IllegalStateException("Failed to load config: " + CONFIG_PATH, exception);
         }
         return properties;
+    }
+
+    private static InputStream openConfigStream() throws IOException {
+        if (Gdx.files != null) {
+            FileHandle file = Gdx.files.internal(CONFIG_PATH);
+            if (file.exists()) {
+                return file.read();
+            }
+        }
+
+        InputStream classpathStream = AppConfig.class.getClassLoader().getResourceAsStream(CONFIG_PATH);
+        if (classpathStream != null) {
+            return classpathStream;
+        }
+
+        java.io.File localFile = new java.io.File(CONFIG_PATH);
+        if (localFile.exists()) {
+            return new FileInputStream(localFile);
+        }
+        return null;
     }
 
     private static String getString(String key, String defaultValue) {

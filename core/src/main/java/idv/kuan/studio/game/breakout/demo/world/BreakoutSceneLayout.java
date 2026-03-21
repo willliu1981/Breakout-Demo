@@ -70,6 +70,13 @@ public final class BreakoutSceneLayout {
      * 依照設定建立所有磚塊的初始範圍。
      */
     public Array<Rectangle> createBrickBounds() {
+        return createBrickBounds(GameBalanceConfig.BRICK_ROWS);
+    }
+
+    /**
+     * 建立指定列數的磚塊排列範圍。
+     */
+    public Array<Rectangle> createBrickBounds(int rows) {
         Array<Rectangle> bricks = new Array<>();
         float brickAreaWidth = worldWidth - wallThickness * 2f - AppConfig.BRICK_SIDE_MARGIN * 2f;
         float brickWidth = (brickAreaWidth - (AppConfig.BRICK_COLUMNS - 1) * AppConfig.BRICK_GAP)
@@ -77,7 +84,7 @@ public final class BreakoutSceneLayout {
         float startX = wallThickness + AppConfig.BRICK_SIDE_MARGIN;
         float startY = worldHeight - AppConfig.BRICK_TOP_MARGIN - AppConfig.BRICK_HEIGHT;
 
-        for (int row = 0; row < GameBalanceConfig.BRICK_ROWS; row++) {
+        for (int row = 0; row < rows; row++) {
             for (int column = 0; column < AppConfig.BRICK_COLUMNS; column++) {
                 float x = startX + column * (brickWidth + AppConfig.BRICK_GAP);
                 float y = startY - row * (AppConfig.BRICK_HEIGHT + AppConfig.BRICK_GAP);

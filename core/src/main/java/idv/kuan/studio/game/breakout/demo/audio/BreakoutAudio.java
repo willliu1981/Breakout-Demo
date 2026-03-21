@@ -16,6 +16,7 @@ public final class BreakoutAudio {
     private static final String VICTORY_SOUND_PATH = "audio/victory.wav";
     private static final String DEFEAT_SOUND_PATH = "audio/defeat.wav";
     private static final String BGM_PATH = "audio/bgm.wav";
+    private static final float BACKGROUND_MUSIC_VOLUME = 1f;
 
     private final Sound bounceSound;
     private final Sound missSound;
@@ -25,6 +26,8 @@ public final class BreakoutAudio {
     private final Sound victorySound;
     private final Sound defeatSound;
     private final Music backgroundMusic;
+    private boolean backgroundMusicFadingOut;
+    private float backgroundMusicFadeSpeed;
 
     /**
      * 頛????脖葉?蝙?典???獢?     */
@@ -38,13 +41,23 @@ public final class BreakoutAudio {
         defeatSound = Gdx.audio.newSound(Gdx.files.internal(DEFEAT_SOUND_PATH));
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal(BGM_PATH));
         backgroundMusic.setLooping(true);
-        backgroundMusic.setVolume(1f);
+        backgroundMusic.setVolume(BACKGROUND_MUSIC_VOLUME);
     }
 
     /**
      * ?剜?賜????拚????單???     */
     public void playBounce() {
         bounceSound.play(0.55f);
+    }
+
+    public void playBrickHit(int hitPoints) {
+        switch (Math.max(1, Math.min(4, hitPoints))) {
+            case 1 -> bounceSound.play(0.48f, 1.08f, 0f);
+            case 2 -> bounceSound.play(0.56f, 0.9f, 0f);
+            case 3 -> bounceSound.play(0.64f, 0.74f, 0f);
+            case 4 -> bounceSound.play(0.72f, 0.58f, 0f);
+            default -> bounceSound.play(0.55f);
+        }
     }
 
     /**
@@ -59,7 +72,7 @@ public final class BreakoutAudio {
         switch (itemType) {
             case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f);
             case BALL_DAMAGE -> pickupPowerSound.play(0.75f);
-            case PADDLE_SCALE -> pickupWidthSound.play(0.75f);
+            case PADDLE_SCALE, PADDLE_SHRINK -> pickupWidthSound.play(0.75f);
         }
     }
 
@@ -78,8 +91,32 @@ public final class BreakoutAudio {
     /**
      * ???剜??單?銝血儐?啜?     */
     public void startBackgroundMusic() {
+        backgroundMusicFadingOut = false;
+        backgroundMusicFadeSpeed = 0f;
+        backgroundMusic.setVolume(BACKGROUND_MUSIC_VOLUME);
         if (!backgroundMusic.isPlaying()) {
             backgroundMusic.play();
+        }
+    }
+
+    public void fadeOutBackgroundMusic(float durationSeconds) {
+        if (!backgroundMusic.isPlaying()) {
+            return;
+        }
+        backgroundMusicFadingOut = true;
+        backgroundMusicFadeSpeed = durationSeconds <= 0f
+                ? BACKGROUND_MUSIC_VOLUME
+                : BACKGROUND_MUSIC_VOLUME / durationSeconds;
+    }
+
+    public void update(float delta) {
+        if (!backgroundMusicFadingOut || !backgroundMusic.isPlaying()) {
+            return;
+        }
+        float nextVolume = Math.max(0f, backgroundMusic.getVolume() - backgroundMusicFadeSpeed * delta);
+        backgroundMusic.setVolume(nextVolume);
+        if (nextVolume <= 0f) {
+            stopBackgroundMusic();
         }
     }
 
@@ -87,6 +124,8 @@ public final class BreakoutAudio {
      * 停止背景音樂，避免離開遊戲畫面後仍持續播放。
      */
     public void stopBackgroundMusic() {
+        backgroundMusicFadingOut = false;
+        backgroundMusicFadeSpeed = 0f;
         backgroundMusic.stop();
     }
 
