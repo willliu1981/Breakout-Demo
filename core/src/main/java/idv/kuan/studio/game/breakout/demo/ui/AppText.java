@@ -1,13 +1,13 @@
 package idv.kuan.studio.game.breakout.demo.ui;
 
 /**
- * 畫面上會用到的固定文字。
+ * 畫面上的固定文字。
  */
 public final class AppText {
     public static final String TITLE_BREAKOUT = "Breakout Demo";
     public static final String LOBBY_TITLE = "Breakout 大廳";
     public static final String LOBBY_START = "開始遊戲";
-    public static final String LOBBY_GUIDE = "按空白鍵開始，或在選關畫面挑選關卡。";
+    public static final String LOBBY_GUIDE = "按空白鍵開始，或先進入選關畫面。";
     public static final String LEVEL_SELECT_TITLE = "選擇關卡";
     public static final String LEVEL_SELECT_HINT = "左右切換關卡，按 Enter 或空白鍵開始，按 Esc 返回大廳";
     public static final String LEVEL_ONE_TITLE = "第一關";
@@ -22,6 +22,8 @@ public final class AppText {
     public static final String LEVEL_FIVE_DESC = "加速與爆炸試煉";
     public static final String LEVEL_SIX_TITLE = "第六關";
     public static final String LEVEL_SIX_DESC = "旋轉鋼陣";
+    public static final String LEVEL_SEVEN_TITLE = "第七關";
+    public static final String LEVEL_SEVEN_DESC = "綜合演練";
     public static final String HUD_SCORE = "得分 ";
     public static final String HUD_BALL = "白球 ";
     public static final String HUD_TIME = "時間 ";
@@ -61,6 +63,8 @@ public final class AppText {
                 LEVEL_FIVE_DESC,
                 LEVEL_SIX_TITLE,
                 LEVEL_SIX_DESC,
+                LEVEL_SEVEN_TITLE,
+                LEVEL_SEVEN_DESC,
                 HUD_SCORE,
                 HUD_BALL,
                 HUD_TIME,

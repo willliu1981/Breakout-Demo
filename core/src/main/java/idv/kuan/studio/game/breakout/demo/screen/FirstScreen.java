@@ -376,6 +376,7 @@ public final class FirstScreen implements Screen {
             switch (item.getType()) {
                 case EXTRA_RESPAWN -> renderLifeItemIcon(bounds);
                 case PADDLE_SCALE -> renderWidthItemIcon(bounds);
+                case PADDLE_FULL -> renderFullPaddleItemIcon(bounds);
                 case PADDLE_SHRINK -> renderShrinkItemIcon(bounds);
                 case BALL_DAMAGE -> renderPowerItemIcon(bounds);
                 case BALL_SPLIT -> renderSplitItemIcon(bounds);
@@ -416,6 +417,19 @@ public final class FirstScreen implements Screen {
         shapeRenderer.rect(bodyLeft, centerY - halfHeight, bodyRight - bodyLeft, halfHeight * 2f);
         shapeRenderer.triangle(left, centerY, bodyLeft, centerY + arrowSize, bodyLeft, centerY - arrowSize);
         shapeRenderer.triangle(right, centerY, bodyRight, centerY + arrowSize, bodyRight, centerY - arrowSize);
+    }
+
+    private void renderFullPaddleItemIcon(Rectangle bounds) {
+        shapeRenderer.setColor(0.64f, 0.94f, 1f, 0.2f);
+        shapeRenderer.circle(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f, bounds.width * 0.45f);
+        shapeRenderer.setColor(ItemType.PADDLE_FULL.getColor());
+        float left = bounds.x + ITEM_ICON_MARGIN * 0.7f;
+        float right = bounds.x + bounds.width - ITEM_ICON_MARGIN * 0.7f;
+        float centerY = bounds.y + bounds.height * 0.5f;
+        float halfHeight = bounds.height * 0.12f;
+        shapeRenderer.rect(left, centerY - halfHeight, right - left, halfHeight * 2f);
+        shapeRenderer.rect(left, centerY - bounds.height * 0.2f, bounds.width * 0.08f, bounds.height * 0.4f);
+        shapeRenderer.rect(right - bounds.width * 0.08f, centerY - bounds.height * 0.2f, bounds.width * 0.08f, bounds.height * 0.4f);
     }
 
     /**
@@ -647,7 +661,7 @@ public final class FirstScreen implements Screen {
         font.draw(batch, AppText.HUD_SCORE + world.getScore(), layout.getWallThickness() + 36f, layout.getWorldHeight() - layout.getWallThickness() - 96f);
         font.draw(batch, AppText.HUD_BALL + world.getCurrentBallCount() + "/" + world.getMaxBallCount(), layout.getWallThickness() + 36f, layout.getWallThickness() + 84f);
         font.draw(batch, AppText.HUD_DAMAGE + formatDamageHud(), layout.getWallThickness() + 36f, layout.getWallThickness() + 144f);
-        font.draw(batch, AppText.HUD_PADDLE + String.format("%.1fx", world.getCurrentPaddleScale()), layout.getWallThickness() + 36f, layout.getWallThickness() + 204f);
+        font.draw(batch, AppText.HUD_PADDLE + formatPaddleHud(), layout.getWallThickness() + 36f, layout.getWallThickness() + 204f);
         font.draw(batch, AppText.HUD_TOTAL + scoreRepository.getTotalScore(), layout.getWorldWidth() - 420f, layout.getWallThickness() + 144f);
         font.draw(batch, AppText.HUD_TIME + formatElapsedTime(world.getElapsedTime()), layout.getWorldWidth() - 420f, layout.getWallThickness() + 84f);
         if (!world.isBallLaunched() && !world.isGameOver()) {
@@ -719,6 +733,13 @@ public final class FirstScreen implements Screen {
             return Integer.toString(world.getCurrentBallDamage());
         }
         return world.getCurrentBallDamage() + " (" + (int) Math.ceil(world.getCurrentBallDamageRemaining()) + "s)";
+    }
+
+    private String formatPaddleHud() {
+        if (world.getCurrentFullPaddleRemaining() > 0f) {
+            return "MAX (" + (int) Math.ceil(world.getCurrentFullPaddleRemaining()) + "s)";
+        }
+        return String.format("%.1fx", world.getCurrentPaddleScale());
     }
 
     /**

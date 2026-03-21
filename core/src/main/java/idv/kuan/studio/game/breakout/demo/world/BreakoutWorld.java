@@ -46,6 +46,7 @@ public final class BreakoutWorld {
     private int score;
     private int respawnsRemaining;
     private float currentPaddleScale;
+    private float currentFullPaddleRemaining;
     private float currentBallDamageRemaining;
     private float elapsedTime;
     private ItemType pendingPickupType;
@@ -78,6 +79,7 @@ public final class BreakoutWorld {
             case LEVEL_FOUR -> createLevelFourBricks();
             case LEVEL_FIVE -> createLevelFiveBricks();
             case LEVEL_SIX -> createLevelSixBricks();
+            case LEVEL_SEVEN -> createLevelSevenBricks();
         };
     }
 
@@ -183,6 +185,35 @@ public final class BreakoutWorld {
         return created;
     }
 
+    private Array<BrickBlock> createLevelSevenBricks() {
+        Array<BrickBlock> created = new Array<>();
+        Color[] colorPool = createColorPool();
+        Array<Rectangle> bounds = layout.createBrickBounds(GameBalanceConfig.LEVEL_SEVEN_ROWS);
+
+        for (int index = 0; index < bounds.size; index++) {
+            int row = index / AppConfig.BRICK_COLUMNS;
+            int column = index % AppConfig.BRICK_COLUMNS;
+            Rectangle brickBounds = bounds.get(index);
+            if (row <= 2 || row >= 6) {
+                BrickMaterial material = determineLevelSevenOuterMaterial(row, column);
+                created.add(createBrick(brickBounds, colorPool, 0f, material));
+                continue;
+            }
+            if (!isLevelSevenSteelColumn(column)) {
+                continue;
+            }
+            BrickMaterial material = row == 4 ? BrickMaterial.FORTIFIED : BrickMaterial.REINFORCED;
+            float rotation = ((row + column) % 2 == 0 ? 1f : -1f) * MathUtils.random(8f, 18f);
+            BrickBlock brick = createBrick(brickBounds, colorPool, rotation, material);
+            brick.setAutoRotating(true);
+            brick.setMovable(true);
+            brick.setAngularVelocityDegrees(((row + column) % 2 == 0 ? 1f : -1f)
+                    * MathUtils.random(GameBalanceConfig.BRICK_ROTATION_SPEED_MIN, GameBalanceConfig.BRICK_ROTATION_SPEED_MAX));
+            created.add(brick);
+        }
+        return created;
+    }
+
     private Array<BrickBlock> createGridBricks(int rows) {
         Array<BrickBlock> created = new Array<>();
         Color[] colorPool = createColorPool();
@@ -214,6 +245,20 @@ public final class BreakoutWorld {
             case 2, 6 -> BrickMaterial.HARD;
             default -> BrickMaterial.NORMAL;
         };
+    }
+
+    private BrickMaterial determineLevelSevenOuterMaterial(int row, int column) {
+        if (row == 0 || row == 8) {
+            return column % 2 == 0 ? BrickMaterial.REINFORCED : BrickMaterial.HARD;
+        }
+        if (row == 1 || row == 7) {
+            return (column == 2 || column == 7) ? BrickMaterial.FORTIFIED : BrickMaterial.HARD;
+        }
+        return column % 3 == 0 ? BrickMaterial.REINFORCED : BrickMaterial.NORMAL;
+    }
+
+    private boolean isLevelSevenSteelColumn(int column) {
+        return column == 1 || column == 3 || column == 6 || column == 8;
     }
 
     private boolean shouldSkipLevelFourBrick(int row, int column) {
@@ -637,8 +682,19 @@ public final class BreakoutWorld {
     }
 
     private ItemType[] getAvailableItemTypes() {
-        if (level.ordinal() >= GameLevel.LEVEL_SIX.ordinal()) {
+        if (level.ordinal() >= GameLevel.LEVEL_SEVEN.ordinal()) {
             return ItemType.values();
+        }
+        if (level == GameLevel.LEVEL_SIX) {
+            return new ItemType[] {
+                    ItemType.EXTRA_RESPAWN,
+                    ItemType.BALL_DAMAGE,
+                    ItemType.PADDLE_SCALE,
+                    ItemType.PADDLE_SHRINK,
+                    ItemType.BALL_SPLIT,
+                    ItemType.BALL_BLAST,
+                    ItemType.BALL_SPEED
+            };
         }
         if (level == GameLevel.LEVEL_FIVE) {
             return new ItemType[] {
@@ -749,6 +805,10 @@ public final class BreakoutWorld {
             }
             case PADDLE_SCALE -> {
                 currentPaddleScale = Math.min(GameBalanceConfig.MAX_PADDLE_SCALE, currentPaddleScale + GameBalanceConfig.PADDLE_SCALE_GAIN);
+                updatePaddleWidth();
+            }
+            case PADDLE_FULL -> {
+                currentFullPaddleRemaining = GameBalanceConfig.FULL_PADDLE_DURATION;
                 updatePaddleWidth();
             }
             case PADDLE_SHRINK -> {
@@ -868,6 +928,12 @@ public final class BreakoutWorld {
     }
 
     private void updateTemporaryModifiers(float delta) {
+        if (currentFullPaddleRemaining > 0f) {
+            currentFullPaddleRemaining = Math.max(0f, currentFullPaddleRemaining - delta);
+            if (currentFullPaddleRemaining == 0f) {
+                updatePaddleWidth();
+            }
+        }
         if (currentBallDamageRemaining <= 0f) {
             return;
         }
@@ -885,7 +951,11 @@ public final class BreakoutWorld {
 
     private void updatePaddleWidth() {
         float centerX = paddleBounds.x + paddleBounds.width * 0.5f;
-        paddleBounds.width = basePaddleWidth * currentPaddleScale;
+        if (currentFullPaddleRemaining > 0f) {
+            paddleBounds.width = layout.getWorldWidth() - layout.getWallThickness() * 2f;
+        } else {
+            paddleBounds.width = basePaddleWidth * currentPaddleScale;
+        }
         paddleBounds.x = centerX - paddleBounds.width * 0.5f;
         clampPaddleWithinWalls();
     }
@@ -917,6 +987,7 @@ public final class BreakoutWorld {
 
     private void resetActiveModifiers() {
         currentBallDamageRemaining = 0f;
+        currentFullPaddleRemaining = 0f;
         currentPaddleScale = 1f;
         updatePaddleWidth();
     }
@@ -1049,7 +1120,14 @@ public final class BreakoutWorld {
     }
 
     public float getCurrentPaddleScale() {
+        if (currentFullPaddleRemaining > 0f) {
+            return (layout.getWorldWidth() - layout.getWallThickness() * 2f) / basePaddleWidth;
+        }
         return currentPaddleScale;
+    }
+
+    public float getCurrentFullPaddleRemaining() {
+        return currentFullPaddleRemaining;
     }
 
     public float getElapsedTime() {

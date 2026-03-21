@@ -10,6 +10,7 @@ public enum ItemType {
     BALL_DAMAGE(Color.valueOf("ff974d")),
     PADDLE_SCALE(Color.valueOf("7ee0ff")),
     PADDLE_SHRINK(Color.valueOf("ff7aa8")),
+    PADDLE_FULL(Color.valueOf("9ef7ff")),
     BALL_SPLIT(Color.valueOf("fff3a1")),
     BALL_BLAST(Color.valueOf("ffca6e")),
     BALL_SPEED(Color.valueOf("7ebcff"));
