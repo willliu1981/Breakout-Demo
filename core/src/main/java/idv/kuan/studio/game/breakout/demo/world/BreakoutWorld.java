@@ -750,6 +750,9 @@ public final class BreakoutWorld {
         if (level.ordinal() >= GameLevel.LEVEL_SEVEN.ordinal() && itemType == ItemType.PADDLE_FULL) {
             return fullPaddleCollected ? 0.1f : 1f;
         }
+        if (level == GameLevel.LEVEL_SEVEN && currentFullPaddleRemaining > 0f && itemType == ItemType.BALL_SPLIT) {
+            return 0.5f;
+        }
         return 1f;
     }
 

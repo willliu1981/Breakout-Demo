@@ -88,7 +88,7 @@ public final class BreakoutAudio {
      * ?剜?????單???     */
     public void playPickup(ItemType itemType) {
         switch (itemType) {
-            case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f, 1.14f, 0f);
+            case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f);
             case BALL_DAMAGE -> pickupPowerSound.play(0.75f);
             case PADDLE_SCALE -> pickupWidthSound.play(0.75f);
             case PADDLE_FULL -> pickupFullSound.play(0.8f);
