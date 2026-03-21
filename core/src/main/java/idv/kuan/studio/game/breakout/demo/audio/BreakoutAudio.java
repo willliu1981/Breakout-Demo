@@ -13,6 +13,7 @@ public final class BreakoutAudio {
     private static final String PICKUP_LIFE_SOUND_PATH = "audio/pickup-life.wav";
     private static final String PICKUP_POWER_SOUND_PATH = "audio/pickup-power.wav";
     private static final String PICKUP_WIDTH_SOUND_PATH = "audio/pickup-width.wav";
+    private static final String PICKUP_SHRINK_SOUND_PATH = "audio/pickup.wav";
     private static final String VICTORY_SOUND_PATH = "audio/victory.wav";
     private static final String DEFEAT_SOUND_PATH = "audio/defeat.wav";
     private static final String BGM_PATH = "audio/bgm.wav";
@@ -23,6 +24,7 @@ public final class BreakoutAudio {
     private final Sound pickupLifeSound;
     private final Sound pickupPowerSound;
     private final Sound pickupWidthSound;
+    private final Sound pickupShrinkSound;
     private final Sound victorySound;
     private final Sound defeatSound;
     private final Music backgroundMusic;
@@ -37,6 +39,7 @@ public final class BreakoutAudio {
         pickupLifeSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_LIFE_SOUND_PATH));
         pickupPowerSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_POWER_SOUND_PATH));
         pickupWidthSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_WIDTH_SOUND_PATH));
+        pickupShrinkSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_SHRINK_SOUND_PATH));
         victorySound = Gdx.audio.newSound(Gdx.files.internal(VICTORY_SOUND_PATH));
         defeatSound = Gdx.audio.newSound(Gdx.files.internal(DEFEAT_SOUND_PATH));
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal(BGM_PATH));
@@ -72,7 +75,8 @@ public final class BreakoutAudio {
         switch (itemType) {
             case EXTRA_RESPAWN -> pickupLifeSound.play(0.75f);
             case BALL_DAMAGE -> pickupPowerSound.play(0.75f);
-            case PADDLE_SCALE, PADDLE_SHRINK -> pickupWidthSound.play(0.75f);
+            case PADDLE_SCALE -> pickupWidthSound.play(0.75f);
+            case PADDLE_SHRINK -> pickupShrinkSound.play(0.75f);
         }
     }
 
@@ -138,6 +142,7 @@ public final class BreakoutAudio {
         pickupLifeSound.dispose();
         pickupPowerSound.dispose();
         pickupWidthSound.dispose();
+        pickupShrinkSound.dispose();
         victorySound.dispose();
         defeatSound.dispose();
         backgroundMusic.dispose();

@@ -601,7 +601,7 @@ public final class BreakoutWorld {
                 updatePaddleWidth();
             }
             case PADDLE_SHRINK -> {
-                currentPaddleScale = Math.max(GameBalanceConfig.MIN_PADDLE_SCALE, currentPaddleScale - GameBalanceConfig.PADDLE_SHRINK_GAIN);
+                currentPaddleScale = Math.max(1f, currentPaddleScale - GameBalanceConfig.PADDLE_SCALE_GAIN);
                 updatePaddleWidth();
             }
         }
