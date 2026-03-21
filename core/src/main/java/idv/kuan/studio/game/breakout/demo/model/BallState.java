@@ -21,7 +21,6 @@ public final class BallState {
     private VisualStyle visualStyle;
     private int damage;
     private boolean explosive;
-    private boolean split;
 
     public BallState(
             Vector2 center,
@@ -40,13 +39,11 @@ public final class BallState {
         this.visualStyle = visualStyle;
         this.colorTint = new Color(colorTint);
         this.explosive = false;
-        this.split = false;
     }
 
     public BallState copy() {
         BallState copy = new BallState(center, velocity, damage, radiusScale, speedMultiplier, visualStyle, colorTint);
         copy.setExplosive(explosive);
-        copy.setSplit(split);
         return copy;
     }
 
@@ -104,13 +101,5 @@ public final class BallState {
 
     public void setExplosive(boolean explosive) {
         this.explosive = explosive;
-    }
-
-    public boolean isSplit() {
-        return split;
-    }
-
-    public void setSplit(boolean split) {
-        this.split = split;
     }
 }

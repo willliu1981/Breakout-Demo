@@ -296,13 +296,12 @@ public final class FirstScreen implements Screen {
         float insetY = bounds.height * 0.18f;
         float coreWidth = bounds.width - insetX * 2f;
         float coreHeight = bounds.height - insetY * 2f;
-        Vector2 coreOrigin = localToWorld(bounds, rotationDegrees, insetX, insetY);
         shapeRenderer.setColor(new Color(color).lerp(Color.WHITE, 0.12f));
-        shapeRenderer.rect(coreOrigin.x, coreOrigin.y, coreWidth * 0.5f, coreHeight * 0.5f, coreWidth, coreHeight, 1f, 1f, rotationDegrees);
-
-        Vector2 bandOrigin = localToWorld(bounds, rotationDegrees, insetX, bounds.height * 0.5f - FORTIFIED_BAND_HEIGHT * 0.5f);
+        shapeRenderer.rect(bounds.x + insetX, bounds.y + insetY,
+                coreWidth * 0.5f, coreHeight * 0.5f, coreWidth, coreHeight, 1f, 1f, rotationDegrees);
         shapeRenderer.setColor(0.96f, 0.98f, 1f, 0.34f);
-        shapeRenderer.rect(bandOrigin.x, bandOrigin.y, coreWidth * 0.5f, FORTIFIED_BAND_HEIGHT * 0.5f, coreWidth, FORTIFIED_BAND_HEIGHT, 1f, 1f, rotationDegrees);
+        shapeRenderer.rect(bounds.x + insetX, bounds.y + bounds.height * 0.5f - FORTIFIED_BAND_HEIGHT * 0.5f,
+                coreWidth * 0.5f, FORTIFIED_BAND_HEIGHT * 0.5f, coreWidth, FORTIFIED_BAND_HEIGHT, 1f, 1f, rotationDegrees);
     }
 
     /**
