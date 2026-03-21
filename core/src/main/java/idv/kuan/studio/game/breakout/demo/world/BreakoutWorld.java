@@ -32,6 +32,7 @@ public final class BreakoutWorld {
     private final Array<FallingItem> fallingItems;
     private final Array<BallState> balls;
     private final Rectangle paddleBounds;
+    private final Rectangle brickMotionBounds;
     private final float baseBallRadius;
     private final float basePaddleWidth;
     private final int maxRespawns;
@@ -59,6 +60,7 @@ public final class BreakoutWorld {
         fallingItems = new Array<>();
         balls = new Array<>();
         paddleBounds = layout.createInitialPaddle();
+        brickMotionBounds = layout.createBrickMotionBounds();
         baseBallRadius = layout.getBallDiameter() * 0.5f;
         basePaddleWidth = layout.getBasePaddleWidth();
         maxRespawns = GameBalanceConfig.BASE_RESPAWNS;
@@ -75,6 +77,7 @@ public final class BreakoutWorld {
             case LEVEL_THREE -> createLevelThreeBricks();
             case LEVEL_FOUR -> createLevelFourBricks();
             case LEVEL_FIVE -> createLevelFiveBricks();
+            case LEVEL_SIX -> createLevelSixBricks();
         };
     }
 
@@ -140,6 +143,46 @@ public final class BreakoutWorld {
         return createGridBricks(GameBalanceConfig.LEVEL_FIVE_ROWS);
     }
 
+    private Array<BrickBlock> createLevelSixBricks() {
+        Array<BrickBlock> created = new Array<>();
+        Color[] colorPool = createColorPool();
+        Array<Rectangle> candidateBounds = layout.createBrickBounds(4);
+        Array<Rectangle> selectedBounds = new Array<>();
+        for (Rectangle bounds : candidateBounds) {
+            selectedBounds.add(new Rectangle(bounds));
+        }
+        selectedBounds.shuffle();
+
+        int total = Math.min(GameBalanceConfig.LEVEL_SIX_BRICK_COUNT, selectedBounds.size);
+        Array<BrickBlock> fortifiedPool = new Array<>();
+        int rotatingCount = Math.max(1, Math.round(total * GameBalanceConfig.LEVEL_SIX_AUTO_ROTATE_CHANCE));
+        int rotatingAssigned = 0;
+
+        for (int index = 0; index < total; index++) {
+            Rectangle bounds = selectedBounds.get(index);
+            BrickMaterial material = determineLevelSixMaterial(index);
+            float rotation = MathUtils.random(-14f, 14f);
+            BrickBlock brick = createBrick(bounds, colorPool, rotation, material);
+            if (rotatingAssigned < rotatingCount) {
+                brick.setAutoRotating(true);
+                float angularSpeed = MathUtils.random(GameBalanceConfig.BRICK_ROTATION_SPEED_MIN, GameBalanceConfig.BRICK_ROTATION_SPEED_MAX);
+                brick.setAngularVelocityDegrees((rotatingAssigned % 2 == 0 ? 1f : -1f) * angularSpeed);
+                rotatingAssigned++;
+            }
+            if (brick.getMaxHitPoints() >= 3) {
+                fortifiedPool.add(brick);
+            }
+            created.add(brick);
+        }
+
+        fortifiedPool.shuffle();
+        int movableCount = Math.round(fortifiedPool.size * GameBalanceConfig.LEVEL_SIX_MOVABLE_HARD_CHANCE);
+        for (int index = 0; index < movableCount; index++) {
+            fortifiedPool.get(index).setMovable(true);
+        }
+        return created;
+    }
+
     private Array<BrickBlock> createGridBricks(int rows) {
         Array<BrickBlock> created = new Array<>();
         Color[] colorPool = createColorPool();
@@ -160,6 +203,15 @@ public final class BreakoutWorld {
             case 2 -> column % 2 == 0 ? BrickMaterial.REINFORCED : BrickMaterial.HARD;
             case 3 -> BrickMaterial.HARD;
             case 4 -> column % 2 == 0 ? BrickMaterial.HARD : BrickMaterial.NORMAL;
+            default -> BrickMaterial.NORMAL;
+        };
+    }
+
+    private BrickMaterial determineLevelSixMaterial(int index) {
+        return switch (index % 8) {
+            case 0, 4 -> BrickMaterial.FORTIFIED;
+            case 1, 5 -> BrickMaterial.REINFORCED;
+            case 2, 6 -> BrickMaterial.HARD;
             default -> BrickMaterial.NORMAL;
         };
     }
@@ -243,6 +295,7 @@ public final class BreakoutWorld {
     public void update(float delta, float paddleDirection, Float paddleTargetX, boolean launchRequested) {
         updatePaddle(delta, paddleDirection, paddleTargetX);
         updateTemporaryModifiers(delta);
+        updateBricks(delta);
         updateBrickFragments(delta);
         if (result != GameResult.IN_PROGRESS) {
             return;
@@ -258,6 +311,112 @@ public final class BreakoutWorld {
             updateBalls(delta);
         }
         updateFallingItems(delta);
+    }
+
+    private void updateBricks(float delta) {
+        for (BrickBlock brick : bricks) {
+            if (brick.isAutoRotating()) {
+                brick.setRotationDegrees((brick.getRotationDegrees() + brick.getAngularVelocityDegrees() * delta) % 360f);
+            }
+            if (!brick.isMovable()) {
+                continue;
+            }
+            Rectangle bounds = brick.getBounds();
+            bounds.x += brick.getVelocity().x * delta;
+            bounds.y += brick.getVelocity().y * delta;
+            float friction = MathUtils.clamp(1f - GameBalanceConfig.BRICK_LINEAR_FRICTION * delta, 0f, 1f);
+            brick.getVelocity().scl(friction);
+            if (brick.getVelocity().len2() < GameBalanceConfig.BRICK_MIN_SPEED * GameBalanceConfig.BRICK_MIN_SPEED) {
+                brick.getVelocity().setZero();
+            }
+            clampBrickToMotionBounds(brick);
+        }
+        resolveBrickCollisions();
+    }
+
+    private void clampBrickToMotionBounds(BrickBlock brick) {
+        Rectangle bounds = brick.getBounds();
+        Vector2 velocity = brick.getVelocity();
+        float minX = brickMotionBounds.x;
+        float maxX = brickMotionBounds.x + brickMotionBounds.width - bounds.width;
+        float minY = brickMotionBounds.y;
+        float maxY = brickMotionBounds.y + brickMotionBounds.height - bounds.height;
+
+        if (bounds.x < minX) {
+            bounds.x = minX;
+            velocity.x = Math.abs(velocity.x) * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+        } else if (bounds.x > maxX) {
+            bounds.x = maxX;
+            velocity.x = -Math.abs(velocity.x) * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+        }
+        if (bounds.y < minY) {
+            bounds.y = minY;
+            velocity.y = Math.abs(velocity.y) * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+        } else if (bounds.y > maxY) {
+            bounds.y = maxY;
+            velocity.y = -Math.abs(velocity.y) * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+        }
+    }
+
+    private void resolveBrickCollisions() {
+        for (int firstIndex = 0; firstIndex < bricks.size; firstIndex++) {
+            BrickBlock first = bricks.get(firstIndex);
+            for (int secondIndex = firstIndex + 1; secondIndex < bricks.size; secondIndex++) {
+                BrickBlock second = bricks.get(secondIndex);
+                if (!first.getBounds().overlaps(second.getBounds()) || (!first.isMovable() && !second.isMovable())) {
+                    continue;
+                }
+                resolveBrickPairCollision(first, second);
+            }
+        }
+    }
+
+    private void resolveBrickPairCollision(BrickBlock first, BrickBlock second) {
+        Rectangle firstBounds = first.getBounds();
+        Rectangle secondBounds = second.getBounds();
+        float overlapX = Math.min(firstBounds.x + firstBounds.width, secondBounds.x + secondBounds.width) - Math.max(firstBounds.x, secondBounds.x);
+        float overlapY = Math.min(firstBounds.y + firstBounds.height, secondBounds.y + secondBounds.height) - Math.max(firstBounds.y, secondBounds.y);
+        if (overlapX <= 0f || overlapY <= 0f) {
+            return;
+        }
+
+        boolean horizontal = overlapX < overlapY;
+        float centerDelta = horizontal
+                ? (firstBounds.x + firstBounds.width * 0.5f) - (secondBounds.x + secondBounds.width * 0.5f)
+                : (firstBounds.y + firstBounds.height * 0.5f) - (secondBounds.y + secondBounds.height * 0.5f);
+        float direction = centerDelta >= 0f ? 1f : -1f;
+        float separation = (horizontal ? overlapX : overlapY) * 0.5f + 0.01f;
+
+        if (first.isMovable() && second.isMovable()) {
+            if (horizontal) {
+                firstBounds.x += separation * direction;
+                secondBounds.x -= separation * direction;
+                float firstVelocity = first.getVelocity().x;
+                first.getVelocity().x = second.getVelocity().x * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+                second.getVelocity().x = firstVelocity * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+            } else {
+                firstBounds.y += separation * direction;
+                secondBounds.y -= separation * direction;
+                float firstVelocity = first.getVelocity().y;
+                first.getVelocity().y = second.getVelocity().y * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+                second.getVelocity().y = firstVelocity * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+            }
+        } else {
+            BrickBlock movable = first.isMovable() ? first : second;
+            Rectangle movableBounds = movable.getBounds();
+            Vector2 movableVelocity = movable.getVelocity();
+            float signedSeparation = (horizontal ? overlapX : overlapY) + 0.01f;
+            if (horizontal) {
+                movableBounds.x += (movable == first ? direction : -direction) * signedSeparation;
+                movableVelocity.x = -movableVelocity.x * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+            } else {
+                movableBounds.y += (movable == first ? direction : -direction) * signedSeparation;
+                movableVelocity.y = -movableVelocity.y * GameBalanceConfig.BRICK_BOUNCE_FACTOR;
+            }
+        }
+
+        clampBrickToMotionBounds(first);
+        clampBrickToMotionBounds(second);
     }
 
     private void updatePaddle(float delta, float paddleDirection, Float paddleTargetX) {
@@ -360,6 +519,7 @@ public final class BreakoutWorld {
             queueBrickHit(brick.getMaxHitPoints());
             boolean destroyed = brick.applyHit(ball.getDamage());
             score += 1;
+            applyBrickImpact(ball, brick);
             if (ball.isExplosive()) {
                 applyExplosionDamage(ball.getCenter(), brick);
             }
@@ -477,7 +637,7 @@ public final class BreakoutWorld {
     }
 
     private ItemType[] getAvailableItemTypes() {
-        if (level.ordinal() > GameLevel.LEVEL_FIVE.ordinal()) {
+        if (level.ordinal() >= GameLevel.LEVEL_SIX.ordinal()) {
             return ItemType.values();
         }
         if (level == GameLevel.LEVEL_FIVE) {
@@ -494,6 +654,18 @@ public final class BreakoutWorld {
             return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE, ItemType.PADDLE_SHRINK };
         }
         return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE };
+    }
+
+    private void applyBrickImpact(BallState ball, BrickBlock brick) {
+        if (!brick.isMovable()) {
+            return;
+        }
+        Vector2 direction = new Vector2(getBrickCenter(brick)).sub(ball.getCenter()).nor();
+        if (direction.isZero(0.001f)) {
+            direction.set(ball.getVelocity()).nor();
+        }
+        float impulse = GameBalanceConfig.BRICK_IMPACT_IMPULSE * (1f + (brick.getMaxHitPoints() - 1) * 0.08f);
+        brick.getVelocity().mulAdd(direction, impulse);
     }
 
     private void spawnBrickFragments(BrickBlock brick) {

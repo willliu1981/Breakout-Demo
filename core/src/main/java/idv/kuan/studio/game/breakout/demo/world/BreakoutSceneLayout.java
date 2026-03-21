@@ -78,11 +78,11 @@ public final class BreakoutSceneLayout {
      */
     public Array<Rectangle> createBrickBounds(int rows) {
         Array<Rectangle> bricks = new Array<>();
-        float brickAreaWidth = worldWidth - wallThickness * 2f - AppConfig.BRICK_SIDE_MARGIN * 2f;
+        float brickAreaWidth = getBrickAreaWidth();
         float brickWidth = (brickAreaWidth - (AppConfig.BRICK_COLUMNS - 1) * AppConfig.BRICK_GAP)
                 / AppConfig.BRICK_COLUMNS;
-        float startX = wallThickness + AppConfig.BRICK_SIDE_MARGIN;
-        float startY = worldHeight - AppConfig.BRICK_TOP_MARGIN - AppConfig.BRICK_HEIGHT;
+        float startX = getBrickAreaLeft();
+        float startY = getBrickAreaTop() - AppConfig.BRICK_HEIGHT;
 
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < AppConfig.BRICK_COLUMNS; column++) {
@@ -92,6 +92,31 @@ public final class BreakoutSceneLayout {
             }
         }
         return bricks;
+    }
+
+    public float getBrickAreaLeft() {
+        return wallThickness + AppConfig.BRICK_SIDE_MARGIN;
+    }
+
+    public float getBrickAreaWidth() {
+        return worldWidth - wallThickness * 2f - AppConfig.BRICK_SIDE_MARGIN * 2f;
+    }
+
+    public float getBrickAreaTop() {
+        return worldHeight - AppConfig.BRICK_TOP_MARGIN;
+    }
+
+    public float getBrickDividerY() {
+        return worldHeight * 0.2f;
+    }
+
+    public Rectangle createBrickMotionBounds() {
+        return new Rectangle(
+                getBrickAreaLeft(),
+                getBrickDividerY(),
+                getBrickAreaWidth(),
+                getBrickAreaTop() - getBrickDividerY()
+        );
     }
 
     /**

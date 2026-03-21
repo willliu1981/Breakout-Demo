@@ -1,15 +1,15 @@
 package idv.kuan.studio.game.breakout.demo.ui;
 
 /**
- * 集中管理畫面上會顯示的文字。
+ * 畫面上會用到的固定文字。
  */
 public final class AppText {
     public static final String TITLE_BREAKOUT = "Breakout Demo";
     public static final String LOBBY_TITLE = "Breakout 大廳";
     public static final String LOBBY_START = "開始遊戲";
-    public static final String LOBBY_GUIDE = "按空白鍵或點擊按鈕開始，接住白球並清空所有磚塊。";
+    public static final String LOBBY_GUIDE = "按空白鍵開始，或在選關畫面挑選關卡。";
     public static final String LEVEL_SELECT_TITLE = "選擇關卡";
-    public static final String LEVEL_SELECT_HINT = "左右鍵、滑鼠滾輪或拖曳切換，空白鍵進入，Esc 回到大廳";
+    public static final String LEVEL_SELECT_HINT = "左右切換關卡，按 Enter 或空白鍵開始，按 Esc 返回大廳";
     public static final String LEVEL_ONE_TITLE = "第一關";
     public static final String LEVEL_ONE_DESC = "經典磚牆";
     public static final String LEVEL_TWO_TITLE = "第二關";
@@ -17,10 +17,12 @@ public final class AppText {
     public static final String LEVEL_THREE_TITLE = "第三關";
     public static final String LEVEL_THREE_DESC = "六排高硬度磚牆";
     public static final String LEVEL_FOUR_TITLE = "第四關";
-    public static final String LEVEL_FOUR_DESC = "旋角鋼陣";
+    public static final String LEVEL_FOUR_DESC = "鋼陣錯角試煉";
     public static final String LEVEL_FIVE_TITLE = "第五關";
     public static final String LEVEL_FIVE_DESC = "分裂與爆炸試煉";
-    public static final String HUD_SCORE = "分數 ";
+    public static final String LEVEL_SIX_TITLE = "第六關";
+    public static final String LEVEL_SIX_DESC = "旋轉反彈鋼陣";
+    public static final String HUD_SCORE = "得分 ";
     public static final String HUD_BALL = "白球 ";
     public static final String HUD_TIME = "時間 ";
     public static final String HUD_DAMAGE = "傷害 ";
@@ -29,11 +31,11 @@ public final class AppText {
     public static final String HUD_LAUNCH = "按空白鍵發射白球";
     public static final String PAUSE_TITLE = "遊戲暫停";
     public static final String PAUSE_RESUME = "繼續遊戲";
-    public static final String PAUSE_EXIT = "回到大廳";
+    public static final String PAUSE_EXIT = "返回大廳";
     public static final String GAME_OVER = "遊戲結束";
     public static final String RESULT_VICTORY = "勝利";
     public static final String RESULT_DEFEAT = "失敗";
-    public static final String TOTAL_SCORE = "本局分數 ";
+    public static final String TOTAL_SCORE = "本局得分 ";
     public static final String BACK_TO_LOBBY = "按空白鍵返回大廳";
 
     private AppText() {
@@ -57,6 +59,8 @@ public final class AppText {
                 LEVEL_FOUR_DESC,
                 LEVEL_FIVE_TITLE,
                 LEVEL_FIVE_DESC,
+                LEVEL_SIX_TITLE,
+                LEVEL_SIX_DESC,
                 HUD_SCORE,
                 HUD_BALL,
                 HUD_TIME,
