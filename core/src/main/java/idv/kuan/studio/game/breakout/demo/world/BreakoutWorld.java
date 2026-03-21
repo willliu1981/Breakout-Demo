@@ -161,8 +161,7 @@ public final class BreakoutWorld {
         for (int index = 0; index < bounds.size; index++) {
             int row = index / AppConfig.BRICK_COLUMNS;
             int column = index % AppConfig.BRICK_COLUMNS;
-            if ((row % 2 == 0 && (column == 0 || column == AppConfig.BRICK_COLUMNS - 1))
-                    || (row % 2 == 1 && (column == 4 || column == 5))) {
+            if (shouldSkipLevelFourBrick(row, column)) {
                 continue;
             }
             float rotation = ((row + column) % 2 == 0 ? -1f : 1f) * (8f + row * 2f);
@@ -170,6 +169,16 @@ public final class BreakoutWorld {
             created.add(createBrick(bounds.get(index), colorPool, rotation, material));
         }
         return created;
+    }
+
+    private boolean shouldSkipLevelFourBrick(int row, int column) {
+        if ((row % 2 == 0 && (column == 0 || column == AppConfig.BRICK_COLUMNS - 1))
+                || (row % 2 == 1 && (column == 4 || column == 5))) {
+            return true;
+        }
+        return (row == 0 && column == 4)
+                || (row == 2 && column == 4)
+                || (row == GameBalanceConfig.LEVEL_FOUR_ROWS - 1 && column == 5);
     }
 
     private BrickMaterial determineLevelFourMaterial(int row, int column) {

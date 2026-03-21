@@ -13,7 +13,7 @@ public final class BreakoutAudio {
     private static final String PICKUP_LIFE_SOUND_PATH = "audio/pickup-life.wav";
     private static final String PICKUP_POWER_SOUND_PATH = "audio/pickup-power.wav";
     private static final String PICKUP_WIDTH_SOUND_PATH = "audio/pickup-width.wav";
-    private static final String PICKUP_SHRINK_SOUND_PATH = "audio/pickup.wav";
+    private static final String PICKUP_SHRINK_SOUND_PATH = "audio/pickup-shrink.wav";
     private static final String VICTORY_SOUND_PATH = "audio/victory.wav";
     private static final String DEFEAT_SOUND_PATH = "audio/defeat.wav";
     private static final String BGM_PATH = "audio/bgm.wav";

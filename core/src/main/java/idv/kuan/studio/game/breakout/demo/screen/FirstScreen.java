@@ -46,6 +46,12 @@ public final class FirstScreen implements Screen {
     private static final int MAX_CRACK_SEGMENTS = 5;
     private static final float ITEM_ICON_MARGIN = 10f;
     private static final float GAME_OVER_MUSIC_FADE_DURATION = 1.1f;
+    private static final float MAX_POWER_TRAIL_LENGTH_MULTIPLIER = 1.5f;
+    private static final float MAX_POWER_FLASH_STEP = 0.075f;
+    private static final int[] MAX_POWER_FLASH_PATTERN = {
+            1, 1, 1, 0, 0, 1, 0, 0, 0, 0,
+            1, 1, 0, 0, 0, 0, 0, 0, 1, 1
+    };
 
     private final Main game;
     private final ScoreRepository scoreRepository;
@@ -236,9 +242,6 @@ public final class FirstScreen implements Screen {
             if (brick.isHardMaterial()) {
                 renderBrickArmor(brick, bounds);
             }
-            Vector2 shineOrigin = localToWorld(bounds, brick.getRotationDegrees(), 0f, bounds.height - 8f);
-            shapeRenderer.setColor(1f, 1f, 1f, 0.2f);
-            shapeRenderer.rect(shineOrigin.x, shineOrigin.y, originX, originY, bounds.width, 8f, 1f, 1f, brick.getRotationDegrees());
             renderBrickCracks(brick, bounds);
         }
         shapeRenderer.end();
@@ -445,17 +448,45 @@ public final class FirstScreen implements Screen {
     /**
      * 蝜芾ˊ璈急▼????怎????憭???     */
     private void renderPaddleAndBall() {
+        float damageTier = world.getCurrentBallDamage();
+        boolean maxPower = damageTier >= 3;
+        float elapsed = world.getElapsedTime();
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(PADDLE_COLOR);
         shapeRenderer.rect(world.getPaddleBounds().x, world.getPaddleBounds().y, world.getPaddleBounds().width, world.getPaddleBounds().height);
         shapeRenderer.setColor(0.72f, 0.88f, 1f, 0.35f);
         shapeRenderer.rect(world.getPaddleBounds().x, world.getPaddleBounds().y + world.getPaddleBounds().height - 8f, world.getPaddleBounds().width, 8f);
-        if (world.getCurrentBallDamage() > 1) {
+        if (damageTier > 1) {
             renderFlameTrail();
+        }
+        if (maxPower) {
+            boolean flashOn = isMaxPowerFlashOn(elapsed);
+            if (flashOn) {
+                shapeRenderer.setColor(1f, 0.96f, 0.82f, 0.28f);
+                shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius() * 1.95f);
+            }
         }
         shapeRenderer.setColor(BALL_COLOR);
         shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius());
+        if (maxPower) {
+            if (isMaxPowerFlashOn(elapsed)) {
+                shapeRenderer.setColor(1f, 1f, 0.94f, 0.72f);
+                shapeRenderer.circle(world.getBallCenter().x - world.getBallRadius() * 0.22f,
+                        world.getBallCenter().y + world.getBallRadius() * 0.24f,
+                        world.getBallRadius() * 0.42f);
+            } else {
+                shapeRenderer.setColor(1f, 1f, 0.96f, 0.32f);
+                shapeRenderer.circle(world.getBallCenter().x - world.getBallRadius() * 0.16f,
+                        world.getBallCenter().y + world.getBallRadius() * 0.18f,
+                        world.getBallRadius() * 0.2f);
+            }
+        }
         shapeRenderer.end();
+    }
+
+    private boolean isMaxPowerFlashOn(float elapsed) {
+        int step = (int) Math.floor(elapsed / MAX_POWER_FLASH_STEP);
+        return MAX_POWER_FLASH_PATTERN[Math.floorMod(step, MAX_POWER_FLASH_PATTERN.length)] == 1;
     }
 
     /**
@@ -471,33 +502,38 @@ public final class FirstScreen implements Screen {
         Vector2 side = new Vector2(-direction.y, direction.x);
         float baseRadius = world.getBallRadius();
         float elapsed = world.getElapsedTime();
-        shapeRenderer.setColor(1f, 0.48f, 0.12f, 0.18f);
-        shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, baseRadius * 2.1f);
+        float trailMultiplier = world.getCurrentBallDamage() >= 3 ? MAX_POWER_TRAIL_LENGTH_MULTIPLIER : 1f;
+        shapeRenderer.setColor(1f, 0.48f, 0.12f, world.getCurrentBallDamage() >= 3 ? 0.24f : 0.18f);
+        shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, baseRadius * (world.getCurrentBallDamage() >= 3 ? 2.5f : 2.1f));
         for (int index = 0; index < FLAME_PARTICLE_COUNT; index++) {
             float progress = (index + MathUtils.random()) / FLAME_PARTICLE_COUNT;
-            float distance = progress * (baseRadius * 8.5f);
+            float distance = progress * (baseRadius * 8.5f * trailMultiplier);
             float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (0.9f - progress * 0.55f);
             float flicker = 0.8f + 0.2f * MathUtils.sin(elapsed * 18f + index * 1.7f);
             float radius = (baseRadius * (0.95f - progress * 0.65f)) * flicker;
             float alpha = 0.5f * (1f - progress);
             float x = world.getBallCenter().x + backward.x * distance + side.x * lateralOffset;
             float y = world.getBallCenter().y + backward.y * distance + side.y * lateralOffset;
-            shapeRenderer.setColor(1f, 0.42f + 0.25f * (1f - progress), 0.12f, alpha);
+            if (world.getCurrentBallDamage() >= 3) {
+                shapeRenderer.setColor(1f, 0.36f + 0.32f * (1f - progress), 0.16f, alpha * 1.08f);
+            } else {
+                shapeRenderer.setColor(1f, 0.42f + 0.25f * (1f - progress), 0.12f, alpha);
+            }
             shapeRenderer.circle(x, y, Math.max(radius, 2f));
             if (index < FLAME_PARTICLE_COUNT / 2) {
-                shapeRenderer.setColor(1f, 0.82f, 0.35f, alpha * 0.65f);
+                shapeRenderer.setColor(1f, 0.82f, world.getCurrentBallDamage() >= 3 ? 0.52f : 0.35f, alpha * 0.65f);
                 shapeRenderer.circle(x, y, Math.max(radius * 0.45f, 1f));
             }
         }
-        renderSmokeTrail(backward, side, baseRadius, elapsed);
+        renderSmokeTrail(backward, side, baseRadius, elapsed, trailMultiplier);
     }
 
     /**
      * 蝜芾ˊ?賜??怎敺??瘚??楚?箔蒂?郊蝮桀???     */
-    private void renderSmokeTrail(Vector2 backward, Vector2 side, float baseRadius, float elapsed) {
+    private void renderSmokeTrail(Vector2 backward, Vector2 side, float baseRadius, float elapsed, float trailMultiplier) {
         for (int index = 0; index < SMOKE_PARTICLE_COUNT; index++) {
             float progress = (index + MathUtils.random()) / SMOKE_PARTICLE_COUNT;
-            float distance = baseRadius * (3.4f + progress * 10.5f);
+            float distance = baseRadius * (3.4f + progress * 10.5f) * trailMultiplier;
             float jitter = MathUtils.sin(elapsed * (8f + index) + index * 2.3f) * baseRadius * 0.25f;
             float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (1.4f - progress * 0.75f) + jitter;
             float radius = baseRadius * (1.18f - progress * 0.74f);
