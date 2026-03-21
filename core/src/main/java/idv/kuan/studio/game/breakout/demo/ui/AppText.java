@@ -19,9 +19,9 @@ public final class AppText {
     public static final String LEVEL_FOUR_TITLE = "第四關";
     public static final String LEVEL_FOUR_DESC = "鋼陣錯角試煉";
     public static final String LEVEL_FIVE_TITLE = "第五關";
-    public static final String LEVEL_FIVE_DESC = "分裂與爆炸試煉";
+    public static final String LEVEL_FIVE_DESC = "加速與爆炸試煉";
     public static final String LEVEL_SIX_TITLE = "第六關";
-    public static final String LEVEL_SIX_DESC = "旋轉反彈鋼陣";
+    public static final String LEVEL_SIX_DESC = "旋轉鋼陣";
     public static final String HUD_SCORE = "得分 ";
     public static final String HUD_BALL = "白球 ";
     public static final String HUD_TIME = "時間 ";

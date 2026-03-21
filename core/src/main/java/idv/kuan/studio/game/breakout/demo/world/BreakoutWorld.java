@@ -646,8 +646,8 @@ public final class BreakoutWorld {
                     ItemType.BALL_DAMAGE,
                     ItemType.PADDLE_SCALE,
                     ItemType.PADDLE_SHRINK,
-                    ItemType.BALL_SPLIT,
-                    ItemType.BALL_BLAST
+                    ItemType.BALL_BLAST,
+                    ItemType.BALL_SPEED
             };
         }
         if (level == GameLevel.LEVEL_FOUR) {

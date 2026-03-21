@@ -39,14 +39,14 @@ public final class GameBalanceConfig {
     public static final int LEVEL_THREE_ROWS = getInt("levelThreeRows", 6);
     public static final int LEVEL_FOUR_ROWS = getInt("levelFourRows", 6);
     public static final int LEVEL_FIVE_ROWS = getInt("levelFiveRows", 6);
-    public static final int LEVEL_SIX_BRICK_COUNT = getInt("levelSixBrickCount", 20);
+    public static final int LEVEL_SIX_BRICK_COUNT = getInt("levelSixBrickCount", 30);
     public static final float LEVEL_SIX_AUTO_ROTATE_CHANCE = getFloat("levelSixAutoRotateChance", 0.1f);
     public static final float LEVEL_SIX_MOVABLE_HARD_CHANCE = getFloat("levelSixMovableHardChance", 0.5f);
     public static final int SPLIT_BALL_COUNT = getInt("splitBallCount", 3);
     public static final float SPLIT_BALL_SCALE = getFloat("splitBallScale", 0.6f);
     public static final float BLAST_RADIUS = getFloat("blastRadius", 190f);
     public static final float SPEED_BALL_SCALE = getFloat("speedBallScale", 0.8f);
-    public static final float SPEED_BALL_MULTIPLIER = getFloat("speedBallMultiplier", 1.7f);
+    public static final float SPEED_BALL_MULTIPLIER = getFloat("speedBallMultiplier", 1.5f);
     public static final float BRICK_LINEAR_FRICTION = getFloat("brickLinearFriction", 0.9f);
     public static final float BRICK_BOUNCE_FACTOR = getFloat("brickBounceFactor", 0.82f);
     public static final float BRICK_MIN_SPEED = getFloat("brickMinSpeed", 18f);

@@ -238,6 +238,10 @@ public final class FirstScreen implements Screen {
             Rectangle bounds = brick.getBounds();
             float originX = bounds.width * 0.5f;
             float originY = bounds.height * 0.5f;
+            if (brick.isMovable()) {
+                shapeRenderer.setColor(0f, 0f, 0f, 0.24f);
+                shapeRenderer.rect(bounds.x + 10f, bounds.y - 10f, originX, originY, bounds.width, bounds.height, 1f, 1f, brick.getRotationDegrees());
+            }
             shapeRenderer.setColor(brick.getPrimaryColor());
             shapeRenderer.rect(bounds.x, bounds.y, originX, originY, bounds.width, bounds.height, 1f, 1f, brick.getRotationDegrees());
             if (brick.isHardMaterial()) {
