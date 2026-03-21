@@ -38,6 +38,12 @@ public final class GameBalanceConfig {
     public static final float LEVEL_TWO_ROTATION_MAX = getFloat("levelTwoRotationMax", 38f);
     public static final int LEVEL_THREE_ROWS = getInt("levelThreeRows", 6);
     public static final int LEVEL_FOUR_ROWS = getInt("levelFourRows", 6);
+    public static final int LEVEL_FIVE_ROWS = getInt("levelFiveRows", 6);
+    public static final int SPLIT_BALL_COUNT = getInt("splitBallCount", 3);
+    public static final float SPLIT_BALL_SCALE = getFloat("splitBallScale", 0.6f);
+    public static final float BLAST_RADIUS = getFloat("blastRadius", 190f);
+    public static final float SPEED_BALL_SCALE = getFloat("speedBallScale", 0.8f);
+    public static final float SPEED_BALL_MULTIPLIER = getFloat("speedBallMultiplier", 1.7f);
 
     /**
      * 避免建立設定實例。

@@ -18,6 +18,8 @@ public final class AppText {
     public static final String LEVEL_THREE_DESC = "六排高硬度磚牆";
     public static final String LEVEL_FOUR_TITLE = "第四關";
     public static final String LEVEL_FOUR_DESC = "旋角鋼陣";
+    public static final String LEVEL_FIVE_TITLE = "第五關";
+    public static final String LEVEL_FIVE_DESC = "分裂與爆炸試煉";
     public static final String HUD_SCORE = "分數 ";
     public static final String HUD_BALL = "白球 ";
     public static final String HUD_TIME = "時間 ";
@@ -53,6 +55,8 @@ public final class AppText {
                 LEVEL_THREE_DESC,
                 LEVEL_FOUR_TITLE,
                 LEVEL_FOUR_DESC,
+                LEVEL_FIVE_TITLE,
+                LEVEL_FIVE_DESC,
                 HUD_SCORE,
                 HUD_BALL,
                 HUD_TIME,

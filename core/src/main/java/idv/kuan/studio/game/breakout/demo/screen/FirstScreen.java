@@ -16,6 +16,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import idv.kuan.studio.game.breakout.demo.Main;
 import idv.kuan.studio.game.breakout.demo.audio.BreakoutAudio;
+import idv.kuan.studio.game.breakout.demo.model.BallState;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
 import idv.kuan.studio.game.breakout.demo.model.BrickFragment;
 import idv.kuan.studio.game.breakout.demo.model.FallingItem;
@@ -374,6 +375,9 @@ public final class FirstScreen implements Screen {
                 case PADDLE_SCALE -> renderWidthItemIcon(bounds);
                 case PADDLE_SHRINK -> renderShrinkItemIcon(bounds);
                 case BALL_DAMAGE -> renderPowerItemIcon(bounds);
+                case BALL_SPLIT -> renderSplitItemIcon(bounds);
+                case BALL_BLAST -> renderBlastItemIcon(bounds);
+                case BALL_SPEED -> renderSpeedItemIcon(bounds);
             }
         }
         shapeRenderer.end();
@@ -445,41 +449,75 @@ public final class FirstScreen implements Screen {
         shapeRenderer.triangle(bodyRight, centerY, rightTip, centerY + arrowSize, rightTip, centerY - arrowSize);
     }
 
+    private void renderSplitItemIcon(Rectangle bounds) {
+        float centerX = bounds.x + bounds.width * 0.5f;
+        float centerY = bounds.y + bounds.height * 0.5f;
+        float radius = bounds.width * 0.12f;
+        shapeRenderer.setColor(1f, 0.95f, 0.64f, 0.2f);
+        shapeRenderer.circle(centerX, centerY, bounds.width * 0.48f);
+        shapeRenderer.setColor(ItemType.BALL_SPLIT.getColor());
+        shapeRenderer.circle(centerX, centerY + bounds.height * 0.18f, radius);
+        shapeRenderer.circle(centerX - bounds.width * 0.22f, centerY - bounds.height * 0.12f, radius);
+        shapeRenderer.circle(centerX + bounds.width * 0.22f, centerY - bounds.height * 0.12f, radius);
+        shapeRenderer.setColor(1f, 0.98f, 0.9f, 0.7f);
+        shapeRenderer.rectLine(centerX, centerY + bounds.height * 0.08f, centerX - bounds.width * 0.16f, centerY - bounds.height * 0.04f, 4f);
+        shapeRenderer.rectLine(centerX, centerY + bounds.height * 0.08f, centerX + bounds.width * 0.16f, centerY - bounds.height * 0.04f, 4f);
+    }
+
+    private void renderBlastItemIcon(Rectangle bounds) {
+        float centerX = bounds.x + bounds.width * 0.5f;
+        float centerY = bounds.y + bounds.height * 0.5f;
+        shapeRenderer.setColor(1f, 0.76f, 0.34f, 0.2f);
+        shapeRenderer.circle(centerX, centerY, bounds.width * 0.48f);
+        shapeRenderer.setColor(ItemType.BALL_BLAST.getColor());
+        for (int index = 0; index < 8; index++) {
+            float angle = index * 45f;
+            float inner = bounds.width * 0.13f;
+            float outer = bounds.width * 0.3f;
+            float spread = index % 2 == 0 ? 10f : 0f;
+            Vector2 start = new Vector2(centerX, centerY).mulAdd(new Vector2(1f, 0f).setAngleDeg(angle), inner);
+            Vector2 left = new Vector2(centerX, centerY).mulAdd(new Vector2(1f, 0f).setAngleDeg(angle - 12f - spread), outer);
+            Vector2 right = new Vector2(centerX, centerY).mulAdd(new Vector2(1f, 0f).setAngleDeg(angle + 12f + spread), outer);
+            shapeRenderer.triangle(start.x, start.y, left.x, left.y, right.x, right.y);
+        }
+        shapeRenderer.setColor(1f, 0.96f, 0.78f, 0.95f);
+        shapeRenderer.circle(centerX, centerY, bounds.width * 0.12f);
+    }
+
+    private void renderSpeedItemIcon(Rectangle bounds) {
+        float centerX = bounds.x + bounds.width * 0.5f;
+        float bottom = bounds.y + ITEM_ICON_MARGIN;
+        float top = bounds.y + bounds.height - ITEM_ICON_MARGIN;
+        shapeRenderer.setColor(0.48f, 0.76f, 1f, 0.2f);
+        shapeRenderer.circle(centerX, bounds.y + bounds.height * 0.5f, bounds.width * 0.48f);
+        shapeRenderer.setColor(0.82f, 0.94f, 1f, 0.9f);
+        shapeRenderer.triangle(centerX, top, centerX - bounds.width * 0.1f, bounds.y + bounds.height * 0.42f, centerX + bounds.width * 0.1f, bounds.y + bounds.height * 0.42f);
+        shapeRenderer.circle(centerX, bottom + bounds.height * 0.18f, bounds.width * 0.12f);
+        shapeRenderer.setColor(ItemType.BALL_SPEED.getColor());
+        shapeRenderer.triangle(centerX, bounds.y + bounds.height * 0.86f, centerX - bounds.width * 0.18f, bounds.y + bounds.height * 0.38f, centerX + bounds.width * 0.18f, bounds.y + bounds.height * 0.38f);
+        shapeRenderer.circle(centerX, bottom + bounds.height * 0.18f, bounds.width * 0.08f);
+        shapeRenderer.setColor(0.68f, 0.86f, 1f, 0.55f);
+        shapeRenderer.rectLine(centerX - bounds.width * 0.2f, centerY(bounds, 0.36f), centerX - bounds.width * 0.33f, centerY(bounds, 0.24f), 4f);
+        shapeRenderer.rectLine(centerX + bounds.width * 0.2f, centerY(bounds, 0.36f), centerX + bounds.width * 0.33f, centerY(bounds, 0.24f), 4f);
+    }
+
+    private float centerY(Rectangle bounds, float scale) {
+        return bounds.y + bounds.height * scale;
+    }
+
     /**
      * 蝜芾ˊ璈急▼????怎????憭???     */
     private void renderPaddleAndBall() {
-        float damageTier = world.getCurrentBallDamage();
-        boolean maxPower = damageTier >= 3;
-        float elapsed = world.getElapsedTime();
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(PADDLE_COLOR);
         shapeRenderer.rect(world.getPaddleBounds().x, world.getPaddleBounds().y, world.getPaddleBounds().width, world.getPaddleBounds().height);
         shapeRenderer.setColor(0.72f, 0.88f, 1f, 0.35f);
         shapeRenderer.rect(world.getPaddleBounds().x, world.getPaddleBounds().y + world.getPaddleBounds().height - 8f, world.getPaddleBounds().width, 8f);
-        if (damageTier > 1) {
-            renderFlameTrail();
-        }
-        if (maxPower) {
-            boolean flashOn = isMaxPowerFlashOn(elapsed);
-            if (flashOn) {
-                shapeRenderer.setColor(1f, 0.96f, 0.82f, 0.28f);
-                shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius() * 1.95f);
-            }
-        }
-        shapeRenderer.setColor(BALL_COLOR);
-        shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, world.getBallRadius());
-        if (maxPower) {
-            if (isMaxPowerFlashOn(elapsed)) {
-                shapeRenderer.setColor(1f, 1f, 0.94f, 0.72f);
-                shapeRenderer.circle(world.getBallCenter().x - world.getBallRadius() * 0.22f,
-                        world.getBallCenter().y + world.getBallRadius() * 0.24f,
-                        world.getBallRadius() * 0.42f);
-            } else {
-                shapeRenderer.setColor(1f, 1f, 0.96f, 0.32f);
-                shapeRenderer.circle(world.getBallCenter().x - world.getBallRadius() * 0.16f,
-                        world.getBallCenter().y + world.getBallRadius() * 0.18f,
-                        world.getBallRadius() * 0.2f);
-            }
+        for (BallState ball : world.getBalls()) {
+            renderBallEffects(ball);
+            shapeRenderer.setColor(ball.getColorTint());
+            shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, world.getBallRadius(ball));
+            renderBallHighlight(ball);
         }
         shapeRenderer.end();
     }
@@ -489,10 +527,51 @@ public final class FirstScreen implements Screen {
         return MAX_POWER_FLASH_PATTERN[Math.floorMod(step, MAX_POWER_FLASH_PATTERN.length)] == 1;
     }
 
+    private void renderBallEffects(BallState ball) {
+        if (ball.getVisualStyle() == BallState.VisualStyle.FIRE || ball.getVisualStyle() == BallState.VisualStyle.SPEED) {
+            renderFlameTrail(ball);
+        }
+        if (ball.isExplosive()) {
+            float pulse = 0.88f + 0.12f * MathUtils.sin(world.getElapsedTime() * 9f);
+            float radius = world.getBallRadius(ball);
+            shapeRenderer.setColor(1f, 0.74f, 0.32f, 0.18f);
+            shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, radius * 1.95f * pulse);
+        }
+        if (ball.getDamage() >= 3 && isMaxPowerFlashOn(world.getElapsedTime())) {
+            float radius = world.getBallRadius(ball);
+            Color tint = ball.getVisualStyle() == BallState.VisualStyle.SPEED
+                    ? Color.valueOf("9ad9ff")
+                    : Color.valueOf("fff5d1");
+            shapeRenderer.setColor(tint.r, tint.g, tint.b, 0.28f);
+            shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, radius * 1.95f);
+        }
+    }
+
+    private void renderBallHighlight(BallState ball) {
+        float radius = world.getBallRadius(ball);
+        if (ball.getDamage() >= 3) {
+            if (isMaxPowerFlashOn(world.getElapsedTime())) {
+                shapeRenderer.setColor(1f, 1f, 0.94f, 0.72f);
+                shapeRenderer.circle(ball.getCenter().x - radius * 0.22f, ball.getCenter().y + radius * 0.24f, radius * 0.42f);
+            } else {
+                shapeRenderer.setColor(1f, 1f, 0.96f, 0.32f);
+                shapeRenderer.circle(ball.getCenter().x - radius * 0.16f, ball.getCenter().y + radius * 0.18f, radius * 0.2f);
+            }
+            return;
+        }
+        if (ball.isExplosive()) {
+            shapeRenderer.setColor(1f, 0.94f, 0.72f, 0.42f);
+            shapeRenderer.circle(ball.getCenter().x + radius * 0.12f, ball.getCenter().y + radius * 0.08f, radius * 0.16f);
+            return;
+        }
+        shapeRenderer.setColor(1f, 1f, 1f, 0.3f);
+        shapeRenderer.circle(ball.getCenter().x - radius * 0.14f, ball.getCenter().y + radius * 0.18f, radius * 0.18f);
+    }
+
     /**
      * 蝜芾ˊ頝?賜??孵???啣偏瘚?摮?     */
-    private void renderFlameTrail() {
-        Vector2 direction = new Vector2(world.getBallVelocity());
+    private void renderFlameTrail(BallState ball) {
+        Vector2 direction = new Vector2(ball.getVelocity());
         if (direction.isZero(0.001f)) {
             direction.set(0f, 1f);
         } else {
@@ -500,47 +579,59 @@ public final class FirstScreen implements Screen {
         }
         Vector2 backward = new Vector2(direction).scl(-1f);
         Vector2 side = new Vector2(-direction.y, direction.x);
-        float baseRadius = world.getBallRadius();
+        float baseRadius = world.getBallRadius(ball);
         float elapsed = world.getElapsedTime();
-        float trailMultiplier = world.getCurrentBallDamage() >= 3 ? MAX_POWER_TRAIL_LENGTH_MULTIPLIER : 1f;
-        shapeRenderer.setColor(1f, 0.48f, 0.12f, world.getCurrentBallDamage() >= 3 ? 0.24f : 0.18f);
-        shapeRenderer.circle(world.getBallCenter().x, world.getBallCenter().y, baseRadius * (world.getCurrentBallDamage() >= 3 ? 2.5f : 2.1f));
+        boolean speedStyle = ball.getVisualStyle() == BallState.VisualStyle.SPEED;
+        float trailMultiplier = ball.getDamage() >= 3 ? MAX_POWER_TRAIL_LENGTH_MULTIPLIER : 1f;
+        shapeRenderer.setColor(speedStyle ? 0.34f : 1f, speedStyle ? 0.72f : 0.48f, speedStyle ? 1f : 0.12f, ball.getDamage() >= 3 ? 0.24f : 0.18f);
+        shapeRenderer.circle(ball.getCenter().x, ball.getCenter().y, baseRadius * (ball.getDamage() >= 3 ? 2.5f : 2.1f));
         for (int index = 0; index < FLAME_PARTICLE_COUNT; index++) {
             float progress = (index + MathUtils.random()) / FLAME_PARTICLE_COUNT;
             float distance = progress * (baseRadius * 8.5f * trailMultiplier);
-            float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (0.9f - progress * 0.55f);
+            float lateralScale = speedStyle ? 0.55f : 0.9f;
+            float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (lateralScale - progress * 0.35f);
             float flicker = 0.8f + 0.2f * MathUtils.sin(elapsed * 18f + index * 1.7f);
             float radius = (baseRadius * (0.95f - progress * 0.65f)) * flicker;
             float alpha = 0.5f * (1f - progress);
-            float x = world.getBallCenter().x + backward.x * distance + side.x * lateralOffset;
-            float y = world.getBallCenter().y + backward.y * distance + side.y * lateralOffset;
-            if (world.getCurrentBallDamage() >= 3) {
+            float x = ball.getCenter().x + backward.x * distance + side.x * lateralOffset;
+            float y = ball.getCenter().y + backward.y * distance + side.y * lateralOffset;
+            if (speedStyle) {
+                shapeRenderer.setColor(0.38f, 0.68f + 0.22f * (1f - progress), 1f, alpha * 0.96f);
+            } else if (ball.getDamage() >= 3) {
                 shapeRenderer.setColor(1f, 0.36f + 0.32f * (1f - progress), 0.16f, alpha * 1.08f);
             } else {
                 shapeRenderer.setColor(1f, 0.42f + 0.25f * (1f - progress), 0.12f, alpha);
             }
             shapeRenderer.circle(x, y, Math.max(radius, 2f));
             if (index < FLAME_PARTICLE_COUNT / 2) {
-                shapeRenderer.setColor(1f, 0.82f, world.getCurrentBallDamage() >= 3 ? 0.52f : 0.35f, alpha * 0.65f);
-                shapeRenderer.circle(x, y, Math.max(radius * 0.45f, 1f));
+                if (speedStyle) {
+                    shapeRenderer.setColor(0.82f, 0.94f, 1f, alpha * 0.55f);
+                } else {
+                    shapeRenderer.setColor(1f, 0.82f, ball.getDamage() >= 3 ? 0.52f : 0.35f, alpha * 0.65f);
+                }
+                shapeRenderer.circle(x, y, Math.max(radius * (speedStyle ? 0.32f : 0.45f), 1f));
             }
         }
-        renderSmokeTrail(backward, side, baseRadius, elapsed, trailMultiplier);
+        renderSmokeTrail(ball, backward, side, baseRadius, elapsed, trailMultiplier, speedStyle);
     }
 
     /**
      * 蝜芾ˊ?賜??怎敺??瘚??楚?箔蒂?郊蝮桀???     */
-    private void renderSmokeTrail(Vector2 backward, Vector2 side, float baseRadius, float elapsed, float trailMultiplier) {
+    private void renderSmokeTrail(BallState ball, Vector2 backward, Vector2 side, float baseRadius, float elapsed, float trailMultiplier, boolean speedStyle) {
         for (int index = 0; index < SMOKE_PARTICLE_COUNT; index++) {
             float progress = (index + MathUtils.random()) / SMOKE_PARTICLE_COUNT;
             float distance = baseRadius * (3.4f + progress * 10.5f) * trailMultiplier;
             float jitter = MathUtils.sin(elapsed * (8f + index) + index * 2.3f) * baseRadius * 0.25f;
-            float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * (1.4f - progress * 0.75f) + jitter;
+            float lateralOffset = MathUtils.random(-1f, 1f) * baseRadius * ((speedStyle ? 0.9f : 1.4f) - progress * 0.5f) + jitter;
             float radius = baseRadius * (1.18f - progress * 0.74f);
             float alpha = 0.24f * (1f - progress);
-            float x = world.getBallCenter().x + backward.x * distance + side.x * lateralOffset;
-            float y = world.getBallCenter().y + backward.y * distance + side.y * lateralOffset;
-            shapeRenderer.setColor(0.9f, 0.93f, 0.96f, alpha);
+            float x = ball.getCenter().x + backward.x * distance + side.x * lateralOffset;
+            float y = ball.getCenter().y + backward.y * distance + side.y * lateralOffset;
+            if (speedStyle) {
+                shapeRenderer.setColor(0.72f, 0.84f, 1f, alpha * 0.9f);
+            } else {
+                shapeRenderer.setColor(0.9f, 0.93f, 0.96f, alpha);
+            }
             shapeRenderer.circle(x, y, Math.max(radius, 1.4f));
         }
     }

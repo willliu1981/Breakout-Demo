@@ -12,6 +12,8 @@ public final class BreakoutAudio {
     private static final String MISS_SOUND_PATH = "audio/miss.wav";
     private static final String PICKUP_LIFE_SOUND_PATH = "audio/pickup-life.wav";
     private static final String PICKUP_POWER_SOUND_PATH = "audio/pickup-power.wav";
+    private static final String PICKUP_SPLIT_SOUND_PATH = "audio/pickup-split.wav";
+    private static final String PICKUP_BLAST_SOUND_PATH = "audio/pickup-blast.wav";
     private static final String PICKUP_WIDTH_SOUND_PATH = "audio/pickup-width.wav";
     private static final String PICKUP_SHRINK_SOUND_PATH = "audio/pickup-shrink.wav";
     private static final String VICTORY_SOUND_PATH = "audio/victory.wav";
@@ -23,6 +25,8 @@ public final class BreakoutAudio {
     private final Sound missSound;
     private final Sound pickupLifeSound;
     private final Sound pickupPowerSound;
+    private final Sound pickupSplitSound;
+    private final Sound pickupBlastSound;
     private final Sound pickupWidthSound;
     private final Sound pickupShrinkSound;
     private final Sound victorySound;
@@ -38,6 +42,8 @@ public final class BreakoutAudio {
         missSound = Gdx.audio.newSound(Gdx.files.internal(MISS_SOUND_PATH));
         pickupLifeSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_LIFE_SOUND_PATH));
         pickupPowerSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_POWER_SOUND_PATH));
+        pickupSplitSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_SPLIT_SOUND_PATH));
+        pickupBlastSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_BLAST_SOUND_PATH));
         pickupWidthSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_WIDTH_SOUND_PATH));
         pickupShrinkSound = Gdx.audio.newSound(Gdx.files.internal(PICKUP_SHRINK_SOUND_PATH));
         victorySound = Gdx.audio.newSound(Gdx.files.internal(VICTORY_SOUND_PATH));
@@ -77,6 +83,9 @@ public final class BreakoutAudio {
             case BALL_DAMAGE -> pickupPowerSound.play(0.75f);
             case PADDLE_SCALE -> pickupWidthSound.play(0.75f);
             case PADDLE_SHRINK -> pickupShrinkSound.play(0.75f);
+            case BALL_SPLIT -> pickupSplitSound.play(0.75f);
+            case BALL_BLAST -> pickupBlastSound.play(0.78f);
+            case BALL_SPEED -> pickupPowerSound.play(0.78f, 1.08f, 0f);
         }
     }
 
@@ -141,6 +150,8 @@ public final class BreakoutAudio {
         missSound.dispose();
         pickupLifeSound.dispose();
         pickupPowerSound.dispose();
+        pickupSplitSound.dispose();
+        pickupBlastSound.dispose();
         pickupWidthSound.dispose();
         pickupShrinkSound.dispose();
         victorySound.dispose();

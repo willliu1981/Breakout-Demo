@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import idv.kuan.studio.game.breakout.demo.config.AppConfig;
 import idv.kuan.studio.game.breakout.demo.config.GameBalanceConfig;
+import idv.kuan.studio.game.breakout.demo.model.BallState;
 import idv.kuan.studio.game.breakout.demo.model.BrickBlock;
 import idv.kuan.studio.game.breakout.demo.model.BrickFragment;
 import idv.kuan.studio.game.breakout.demo.model.BrickMaterial;
@@ -18,18 +19,20 @@ import idv.kuan.studio.game.breakout.demo.model.ItemType;
 import java.util.Random;
 
 /**
- * 管理 Breakout 的遊戲規則、碰撞判定、道具與狀態流轉。
+ * 管理 Breakout 的核心世界狀態。
  */
 public final class BreakoutWorld {
+    private static final Color NORMAL_BALL_COLOR = Color.valueOf("fff0b3");
+    private static final Color SPEED_BALL_COLOR = Color.valueOf("8ddcff");
+
     private final BreakoutSceneLayout layout;
     private final GameLevel level;
     private final Array<BrickBlock> bricks;
     private final Array<BrickFragment> brickFragments;
     private final Array<FallingItem> fallingItems;
+    private final Array<BallState> balls;
     private final Rectangle paddleBounds;
-    private final Vector2 ballCenter;
-    private final Vector2 ballVelocity;
-    private final float ballRadius;
+    private final float baseBallRadius;
     private final float basePaddleWidth;
     private final int maxRespawns;
     private final Random random;
@@ -41,16 +44,12 @@ public final class BreakoutWorld {
     private int pendingBrickHitPoints;
     private int score;
     private int respawnsRemaining;
-    private int currentBallDamage;
     private float currentPaddleScale;
     private float currentBallDamageRemaining;
     private float elapsedTime;
     private ItemType pendingPickupType;
     private GameResult result;
 
-    /**
-     * 建立遊戲世界，並初始化磚塊、橫桿、白球與計分狀態。
-     */
     public BreakoutWorld(BreakoutSceneLayout layout, GameLevel level) {
         this.layout = layout;
         this.level = level;
@@ -58,33 +57,27 @@ public final class BreakoutWorld {
         bricks = createBricks();
         brickFragments = new Array<>();
         fallingItems = new Array<>();
+        balls = new Array<>();
         paddleBounds = layout.createInitialPaddle();
-        ballCenter = layout.createBallAbovePaddle(paddleBounds);
-        ballVelocity = new Vector2();
-        ballRadius = layout.getBallDiameter() * 0.5f;
+        baseBallRadius = layout.getBallDiameter() * 0.5f;
         basePaddleWidth = layout.getBasePaddleWidth();
         maxRespawns = GameBalanceConfig.BASE_RESPAWNS;
         respawnsRemaining = maxRespawns;
-        currentBallDamage = 1;
         currentPaddleScale = 1f;
         result = GameResult.IN_PROGRESS;
+        resetToSingleAttachedBall();
     }
 
-    /**
-     * 依照關卡型別建立磚塊配置。
-     */
     private Array<BrickBlock> createBricks() {
         return switch (level) {
             case LEVEL_ONE -> createLevelOneBricks();
             case LEVEL_TWO -> createLevelTwoBricks();
             case LEVEL_THREE -> createLevelThreeBricks();
             case LEVEL_FOUR -> createLevelFourBricks();
+            case LEVEL_FIVE -> createLevelFiveBricks();
         };
     }
 
-    /**
-     * 建立第一關的經典磚牆。
-     */
     private Array<BrickBlock> createLevelOneBricks() {
         Array<BrickBlock> created = new Array<>();
         Color[] colorPool = createColorPool();
@@ -94,9 +87,6 @@ public final class BreakoutWorld {
         return created;
     }
 
-    /**
-     * 建立第二關的零散斜角磚塊分佈。
-     */
     private Array<BrickBlock> createLevelTwoBricks() {
         Array<BrickBlock> created = new Array<>();
         Color[] colorPool = createColorPool();
@@ -121,36 +111,11 @@ public final class BreakoutWorld {
             float rotation = MathUtils.random(GameBalanceConfig.LEVEL_TWO_ROTATION_MIN, GameBalanceConfig.LEVEL_TWO_ROTATION_MAX);
             created.add(createBrick(candidate, colorPool, rotation));
         }
-
         return created;
     }
 
-    /**
-     * 建立第三關六排磚牆，越上層硬度越高。
-     */
     private Array<BrickBlock> createLevelThreeBricks() {
-        Array<BrickBlock> created = new Array<>();
-        Color[] colorPool = createColorPool();
-        Array<Rectangle> bounds = layout.createBrickBounds(GameBalanceConfig.LEVEL_THREE_ROWS);
-
-        for (int index = 0; index < bounds.size; index++) {
-            int row = index / AppConfig.BRICK_COLUMNS;
-            int column = index % AppConfig.BRICK_COLUMNS;
-            BrickMaterial material = determineLevelThreeMaterial(row, column);
-            created.add(createBrick(bounds.get(index), colorPool, 0f, material));
-        }
-        return created;
-    }
-
-    private BrickMaterial determineLevelThreeMaterial(int row, int column) {
-        return switch (row) {
-            case 0 -> BrickMaterial.FORTIFIED;
-            case 1 -> BrickMaterial.REINFORCED;
-            case 2 -> column % 2 == 0 ? BrickMaterial.REINFORCED : BrickMaterial.HARD;
-            case 3 -> BrickMaterial.HARD;
-            case 4 -> column % 2 == 0 ? BrickMaterial.HARD : BrickMaterial.NORMAL;
-            default -> BrickMaterial.NORMAL;
-        };
+        return createGridBricks(GameBalanceConfig.LEVEL_THREE_ROWS);
     }
 
     private Array<BrickBlock> createLevelFourBricks() {
@@ -169,6 +134,34 @@ public final class BreakoutWorld {
             created.add(createBrick(bounds.get(index), colorPool, rotation, material));
         }
         return created;
+    }
+
+    private Array<BrickBlock> createLevelFiveBricks() {
+        return createGridBricks(GameBalanceConfig.LEVEL_FIVE_ROWS);
+    }
+
+    private Array<BrickBlock> createGridBricks(int rows) {
+        Array<BrickBlock> created = new Array<>();
+        Color[] colorPool = createColorPool();
+        Array<Rectangle> bounds = layout.createBrickBounds(rows);
+        for (int index = 0; index < bounds.size; index++) {
+            int row = index / AppConfig.BRICK_COLUMNS;
+            int column = index % AppConfig.BRICK_COLUMNS;
+            BrickMaterial material = determineLevelThreeMaterial(row, column);
+            created.add(createBrick(bounds.get(index), colorPool, 0f, material));
+        }
+        return created;
+    }
+
+    private BrickMaterial determineLevelThreeMaterial(int row, int column) {
+        return switch (row) {
+            case 0 -> BrickMaterial.FORTIFIED;
+            case 1 -> BrickMaterial.REINFORCED;
+            case 2 -> column % 2 == 0 ? BrickMaterial.REINFORCED : BrickMaterial.HARD;
+            case 3 -> BrickMaterial.HARD;
+            case 4 -> column % 2 == 0 ? BrickMaterial.HARD : BrickMaterial.NORMAL;
+            default -> BrickMaterial.NORMAL;
+        };
     }
 
     private boolean shouldSkipLevelFourBrick(int row, int column) {
@@ -194,16 +187,8 @@ public final class BreakoutWorld {
         return BrickMaterial.NORMAL;
     }
 
-    /**
-     * 判斷新磚塊是否與既有磚塊過於接近。
-     */
     private boolean overlapsExisting(Array<BrickBlock> created, Rectangle candidate) {
-        Rectangle expanded = new Rectangle(
-                candidate.x - 28f,
-                candidate.y - 28f,
-                candidate.width + 56f,
-                candidate.height + 56f
-        );
+        Rectangle expanded = new Rectangle(candidate.x - 28f, candidate.y - 28f, candidate.width + 56f, candidate.height + 56f);
         for (BrickBlock brick : created) {
             if (expanded.overlaps(brick.getBounds())) {
                 return true;
@@ -212,9 +197,6 @@ public final class BreakoutWorld {
         return false;
     }
 
-    /**
-     * 建立單一磚塊資料。
-     */
     private BrickBlock createBrick(Rectangle bounds, Color[] colorPool, float rotationDegrees) {
         Color primaryColor = colorPool[MathUtils.random(colorPool.length - 1)];
         boolean hardMaterial = random.nextFloat() < GameBalanceConfig.HARD_BRICK_CHANCE;
@@ -229,9 +211,6 @@ public final class BreakoutWorld {
         return new BrickBlock(bounds, primaryColor, secondaryColor, material, rotationDegrees, material.getHitPoints());
     }
 
-    /**
-     * 建立七種隨機顏色，供磚塊初始化時挑選。
-     */
     private Color[] createColorPool() {
         Color[] colors = new Color[7];
         for (int index = 0; index < colors.length; index++) {
@@ -243,9 +222,6 @@ public final class BreakoutWorld {
         return colors;
     }
 
-    /**
-     * 將 HSV 顏色轉換為 libGDX 可直接使用的 RGB 顏色。
-     */
     private Color hsvToColor(float hue, float saturation, float value) {
         float normalizedHue = (hue % 360f + 360f) % 360f;
         int region = (int) Math.floor(normalizedHue / 60f) % 6;
@@ -264,9 +240,6 @@ public final class BreakoutWorld {
         };
     }
 
-    /**
-     * 更新橫桿、白球、掉落道具、碰撞與勝負結果。
-     */
     public void update(float delta, float paddleDirection, Float paddleTargetX, boolean launchRequested) {
         updatePaddle(delta, paddleDirection, paddleTargetX);
         updateTemporaryModifiers(delta);
@@ -277,25 +250,16 @@ public final class BreakoutWorld {
 
         elapsedTime += delta;
         if (!ballLaunched) {
-            ballCenter.set(layout.createBallAbovePaddle(paddleBounds));
+            syncAttachedBallToPaddle();
             if (launchRequested) {
                 launchBall();
             }
         } else {
-            Vector2 previousCenter = new Vector2(ballCenter);
-            ballCenter.mulAdd(ballVelocity, delta);
-            handleWallCollisions();
-            handlePaddleCollision();
-            handleBrickCollision(previousCenter);
-            handleBallLoss();
+            updateBalls(delta);
         }
-
         updateFallingItems(delta);
     }
 
-    /**
-     * 更新橫桿位置，並限制其不可超出左右牆壁。
-     */
     private void updatePaddle(float delta, float paddleDirection, Float paddleTargetX) {
         paddleBounds.x += paddleDirection * GameBalanceConfig.PADDLE_SPEED * delta;
         if (paddleTargetX != null) {
@@ -304,85 +268,108 @@ public final class BreakoutWorld {
         clampPaddleWithinWalls();
     }
 
-    /**
-     * 依據目前寬度限制橫桿位置。
-     */
     private void clampPaddleWithinWalls() {
-        paddleBounds.x = MathUtils.clamp(paddleBounds.x, layout.getWallThickness(), layout.getWorldWidth() - layout.getWallThickness() - paddleBounds.width);
+        paddleBounds.x = MathUtils.clamp(paddleBounds.x, layout.getWallThickness(),
+                layout.getWorldWidth() - layout.getWallThickness() - paddleBounds.width);
     }
 
-    /**
-     * 以向上法線左右各四十五度內的隨機角度發射白球。
-     */
+    private void syncAttachedBallToPaddle() {
+        if (balls.isEmpty()) {
+            resetToSingleAttachedBall();
+            return;
+        }
+        BallState ball = balls.first();
+        ball.getCenter().set(layout.createBallAbovePaddle(paddleBounds));
+        ball.getVelocity().setZero();
+    }
+
     private void launchBall() {
+        if (balls.isEmpty()) {
+            return;
+        }
+        BallState ball = balls.first();
         float directionSign = random.nextBoolean() ? 1f : -1f;
         float angleOffset = random.nextFloat() * GameBalanceConfig.LAUNCH_ANGLE_LIMIT;
         float radians = angleOffset * MathUtils.degreesToRadians;
-        ballVelocity.set(directionSign * MathUtils.sin(radians) * GameBalanceConfig.BALL_SPEED, MathUtils.cos(radians) * GameBalanceConfig.BALL_SPEED);
+        float launchSpeed = GameBalanceConfig.BALL_SPEED * ball.getSpeedMultiplier();
+        ball.getVelocity().set(directionSign * MathUtils.sin(radians) * launchSpeed, MathUtils.cos(radians) * launchSpeed);
         ballLaunched = true;
     }
 
-    /**
-     * 處理白球與左右牆、頂牆的反彈。
-     */
-    private void handleWallCollisions() {
-        if (ballCenter.x - ballRadius <= layout.getWallThickness()) {
-            ballCenter.x = layout.getWallThickness() + ballRadius;
-            ballVelocity.x = Math.abs(ballVelocity.x);
+    private void updateBalls(float delta) {
+        for (int index = balls.size - 1; index >= 0; index--) {
+            BallState ball = balls.get(index);
+            Vector2 previousCenter = new Vector2(ball.getCenter());
+            ball.getCenter().mulAdd(ball.getVelocity(), delta);
+            handleWallCollisions(ball);
+            handlePaddleCollision(ball);
+            handleBrickCollision(ball, previousCenter);
+            if (ball.getCenter().y + getBallRadius(ball) < 0f) {
+                balls.removeIndex(index);
+            }
+        }
+        if (balls.isEmpty()) {
+            handleBallLoss();
+        }
+    }
+
+    private void handleWallCollisions(BallState ball) {
+        float radius = getBallRadius(ball);
+        if (ball.getCenter().x - radius <= layout.getWallThickness()) {
+            ball.getCenter().x = layout.getWallThickness() + radius;
+            ball.getVelocity().x = Math.abs(ball.getVelocity().x);
             queueBounce();
         }
-        if (ballCenter.x + ballRadius >= layout.getWorldWidth() - layout.getWallThickness()) {
-            ballCenter.x = layout.getWorldWidth() - layout.getWallThickness() - ballRadius;
-            ballVelocity.x = -Math.abs(ballVelocity.x);
+        if (ball.getCenter().x + radius >= layout.getWorldWidth() - layout.getWallThickness()) {
+            ball.getCenter().x = layout.getWorldWidth() - layout.getWallThickness() - radius;
+            ball.getVelocity().x = -Math.abs(ball.getVelocity().x);
             queueBounce();
         }
-        if (ballCenter.y + ballRadius >= layout.getWorldHeight() - layout.getWallThickness()) {
-            ballCenter.y = layout.getWorldHeight() - layout.getWallThickness() - ballRadius;
-            ballVelocity.y = -Math.abs(ballVelocity.y);
+        if (ball.getCenter().y + radius >= layout.getWorldHeight() - layout.getWallThickness()) {
+            ball.getCenter().y = layout.getWorldHeight() - layout.getWallThickness() - radius;
+            ball.getVelocity().y = -Math.abs(ball.getVelocity().y);
             queueBounce();
         }
     }
 
-    /**
-     * 處理白球撞擊橫桿後的反彈角度。
-     */
-    private void handlePaddleCollision() {
-        if (ballVelocity.y >= 0f || !intersectsCircleRectangle(ballCenter, ballRadius, paddleBounds)) {
+    private void handlePaddleCollision(BallState ball) {
+        float radius = getBallRadius(ball);
+        if (ball.getVelocity().y >= 0f || !intersectsCircleRectangle(ball.getCenter(), radius, paddleBounds)) {
             return;
         }
-        ballCenter.y = paddleBounds.y + paddleBounds.height + ballRadius + 2f;
-        float relativeHit = (ballCenter.x - paddleBounds.x) / paddleBounds.width;
+        ball.getCenter().y = paddleBounds.y + paddleBounds.height + radius + 2f;
+        float relativeHit = (ball.getCenter().x - paddleBounds.x) / paddleBounds.width;
         float normalized = MathUtils.clamp(relativeHit * 2f - 1f, -1f, 1f);
         float angle = normalized * GameBalanceConfig.LAUNCH_ANGLE_LIMIT;
         float radians = angle * MathUtils.degreesToRadians;
-        ballVelocity.set(MathUtils.sin(radians) * GameBalanceConfig.BALL_SPEED, MathUtils.cos(radians) * GameBalanceConfig.BALL_SPEED);
+        float speed = GameBalanceConfig.BALL_SPEED * ball.getSpeedMultiplier();
+        ball.getVelocity().set(MathUtils.sin(radians) * speed, MathUtils.cos(radians) * speed);
         queueBounce();
     }
 
-    /**
-     * 處理白球撞擊磚塊、扣血、得分、掉落道具與勝利判定。
-     */
-    private void handleBrickCollision(Vector2 previousCenter) {
+    private void handleBrickCollision(BallState ball, Vector2 previousCenter) {
         for (int index = 0; index < bricks.size; index++) {
             BrickBlock brick = bricks.get(index);
-            if (!isBallIntersectingBrick(brick)) {
+            if (!isBallIntersectingBrick(ball, brick)) {
                 continue;
             }
-            boolean penetrates = currentBallDamage > brick.getHitPoints();
-            if (!penetrates && !collideWithBrick(brick, previousCenter)) {
+            boolean penetrates = ball.getDamage() > brick.getHitPoints();
+            if (!penetrates && !collideWithBrick(ball, brick, previousCenter)) {
                 continue;
             }
             queueBrickHit(brick.getMaxHitPoints());
-            boolean destroyed = brick.applyHit(currentBallDamage);
+            boolean destroyed = brick.applyHit(ball.getDamage());
             score += 1;
+            if (ball.isExplosive()) {
+                applyExplosionDamage(ball.getCenter(), brick);
+            }
             if (destroyed) {
                 spawnBrickFragments(brick);
                 trySpawnItem(brick);
-                bricks.removeIndex(index);
+                bricks.removeValue(brick, true);
                 if (bricks.isEmpty()) {
                     result = GameResult.VICTORY;
                     ballLaunched = false;
-                    ballVelocity.setZero();
                     victoryPending = true;
                 }
             }
@@ -392,84 +379,70 @@ public final class BreakoutWorld {
         }
     }
 
-    /**
-     * 判斷白球是否已經與磚塊相交。
-     */
-    private boolean isBallIntersectingBrick(BrickBlock brick) {
+    private boolean isBallIntersectingBrick(BallState ball, BrickBlock brick) {
         Vector2 brickCenter = getBrickCenter(brick);
         float halfWidth = brick.getBounds().width * 0.5f;
         float halfHeight = brick.getBounds().height * 0.5f;
-        Vector2 localCurrent = rotateAroundOrigin(new Vector2(ballCenter).sub(brickCenter), -brick.getRotationDegrees());
-        return intersectsLocalRectangle(localCurrent, halfWidth, halfHeight);
+        Vector2 localCurrent = rotateAroundOrigin(new Vector2(ball.getCenter()).sub(brickCenter), -brick.getRotationDegrees());
+        return intersectsLocalRectangle(localCurrent, halfWidth, halfHeight, getBallRadius(ball));
     }
 
-    /**
-     * 以磚塊表面法線計算碰撞後反彈。
-     */
-    private boolean collideWithBrick(BrickBlock brick, Vector2 previousCenter) {
+    private boolean collideWithBrick(BallState ball, BrickBlock brick, Vector2 previousCenter) {
         Vector2 brickCenter = getBrickCenter(brick);
         float rotation = brick.getRotationDegrees();
         float halfWidth = brick.getBounds().width * 0.5f;
         float halfHeight = brick.getBounds().height * 0.5f;
-        Vector2 localCurrent = rotateAroundOrigin(new Vector2(ballCenter).sub(brickCenter), -rotation);
-        if (!intersectsLocalRectangle(localCurrent, halfWidth, halfHeight)) {
+        float radius = getBallRadius(ball);
+        Vector2 localCurrent = rotateAroundOrigin(new Vector2(ball.getCenter()).sub(brickCenter), -rotation);
+        if (!intersectsLocalRectangle(localCurrent, halfWidth, halfHeight, radius)) {
             return false;
         }
         Vector2 localPrevious = rotateAroundOrigin(new Vector2(previousCenter).sub(brickCenter), -rotation);
-        Vector2 localVelocity = rotateAroundOrigin(new Vector2(ballVelocity), -rotation);
-        Vector2 localNormal = determineLocalNormal(localCurrent, localPrevious, halfWidth, halfHeight);
+        Vector2 localVelocity = rotateAroundOrigin(new Vector2(ball.getVelocity()), -rotation);
+        Vector2 localNormal = determineLocalNormal(localCurrent, localPrevious, halfWidth, halfHeight, radius);
         if (Math.abs(localNormal.x) > 0f) {
-            localCurrent.x = Math.signum(localNormal.x) * (halfWidth + ballRadius);
+            localCurrent.x = Math.signum(localNormal.x) * (halfWidth + radius);
             localVelocity.x = -localVelocity.x;
         }
         if (Math.abs(localNormal.y) > 0f) {
-            localCurrent.y = Math.signum(localNormal.y) * (halfHeight + ballRadius);
+            localCurrent.y = Math.signum(localNormal.y) * (halfHeight + radius);
             localVelocity.y = -localVelocity.y;
         }
-        ballCenter.set(rotateAroundOrigin(localCurrent, rotation).add(brickCenter));
-        ballVelocity.set(rotateAroundOrigin(localVelocity, rotation));
+        ball.getCenter().set(rotateAroundOrigin(localCurrent, rotation).add(brickCenter));
+        ball.getVelocity().set(rotateAroundOrigin(localVelocity, rotation));
         return true;
     }
 
-    /**
-     * 取得磚塊中心點。
-     */
     private Vector2 getBrickCenter(BrickBlock brick) {
         Rectangle bounds = brick.getBounds();
         return new Vector2(bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f);
     }
 
-    /**
-     * 在局部座標下判斷白球是否碰到矩形。
-     */
-    private boolean intersectsLocalRectangle(Vector2 localCenter, float halfWidth, float halfHeight) {
+    private boolean intersectsLocalRectangle(Vector2 localCenter, float halfWidth, float halfHeight, float radius) {
         float closestX = MathUtils.clamp(localCenter.x, -halfWidth, halfWidth);
         float closestY = MathUtils.clamp(localCenter.y, -halfHeight, halfHeight);
         float dx = localCenter.x - closestX;
         float dy = localCenter.y - closestY;
-        return dx * dx + dy * dy <= ballRadius * ballRadius;
+        return dx * dx + dy * dy <= radius * radius;
     }
 
-    /**
-     * 依照上一幀位置判斷碰撞法線。
-     */
-    private Vector2 determineLocalNormal(Vector2 current, Vector2 previous, float halfWidth, float halfHeight) {
-        if (previous.x + ballRadius <= -halfWidth) {
+    private Vector2 determineLocalNormal(Vector2 current, Vector2 previous, float halfWidth, float halfHeight, float radius) {
+        if (previous.x + radius <= -halfWidth) {
             return new Vector2(-1f, 0f);
         }
-        if (previous.x - ballRadius >= halfWidth) {
+        if (previous.x - radius >= halfWidth) {
             return new Vector2(1f, 0f);
         }
-        if (previous.y + ballRadius <= -halfHeight) {
+        if (previous.y + radius <= -halfHeight) {
             return new Vector2(0f, -1f);
         }
-        if (previous.y - ballRadius >= halfHeight) {
+        if (previous.y - radius >= halfHeight) {
             return new Vector2(0f, 1f);
         }
-        float overlapLeft = Math.abs((current.x + ballRadius) - (-halfWidth));
-        float overlapRight = Math.abs(halfWidth - (current.x - ballRadius));
-        float overlapBottom = Math.abs((current.y + ballRadius) - (-halfHeight));
-        float overlapTop = Math.abs(halfHeight - (current.y - ballRadius));
+        float overlapLeft = Math.abs((current.x + radius) - (-halfWidth));
+        float overlapRight = Math.abs(halfWidth - (current.x - radius));
+        float overlapBottom = Math.abs((current.y + radius) - (-halfHeight));
+        float overlapTop = Math.abs(halfHeight - (current.y - radius));
         float minOverlap = Math.min(Math.min(overlapLeft, overlapRight), Math.min(overlapBottom, overlapTop));
         if (minOverlap == overlapLeft) {
             return new Vector2(-1f, 0f);
@@ -483,9 +456,6 @@ public final class BreakoutWorld {
         return new Vector2(0f, 1f);
     }
 
-    /**
-     * 旋轉向量到指定角度。
-     */
     private Vector2 rotateAroundOrigin(Vector2 vector, float degrees) {
         float radians = degrees * MathUtils.degreesToRadians;
         float cos = MathUtils.cos(radians);
@@ -493,9 +463,6 @@ public final class BreakoutWorld {
         return new Vector2(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos);
     }
 
-    /**
-     * 依據機率建立掉落道具。
-     */
     private void trySpawnItem(BrickBlock brick) {
         if (random.nextFloat() > GameBalanceConfig.ITEM_DROP_CHANCE) {
             return;
@@ -510,15 +477,25 @@ public final class BreakoutWorld {
     }
 
     private ItemType[] getAvailableItemTypes() {
-        if (level == GameLevel.LEVEL_FOUR) {
+        if (level.ordinal() > GameLevel.LEVEL_FIVE.ordinal()) {
             return ItemType.values();
+        }
+        if (level == GameLevel.LEVEL_FIVE) {
+            return new ItemType[] {
+                    ItemType.EXTRA_RESPAWN,
+                    ItemType.BALL_DAMAGE,
+                    ItemType.PADDLE_SCALE,
+                    ItemType.PADDLE_SHRINK,
+                    ItemType.BALL_SPLIT,
+                    ItemType.BALL_BLAST
+            };
+        }
+        if (level == GameLevel.LEVEL_FOUR) {
+            return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE, ItemType.PADDLE_SHRINK };
         }
         return new ItemType[] { ItemType.EXTRA_RESPAWN, ItemType.BALL_DAMAGE, ItemType.PADDLE_SCALE };
     }
 
-    /**
-     * 建立磚塊被打碎後的散落碎片。
-     */
     private void spawnBrickFragments(BrickBlock brick) {
         Rectangle bounds = brick.getBounds();
         float fragmentWidth = bounds.width / 3f;
@@ -552,9 +529,6 @@ public final class BreakoutWorld {
         }
     }
 
-    /**
-     * 將局部座標轉成旋轉後的世界座標。
-     */
     private Vector2 localToWorld(Rectangle bounds, float rotationDegrees, float localX, float localY) {
         float centeredX = localX - bounds.width * 0.5f;
         float centeredY = localY - bounds.height * 0.5f;
@@ -562,9 +536,6 @@ public final class BreakoutWorld {
         return new Vector2(bounds.x + bounds.width * 0.5f + rotated.x, bounds.y + bounds.height * 0.5f + rotated.y);
     }
 
-    /**
-     * 更新所有磚塊碎片的物理與生命週期。
-     */
     private void updateBrickFragments(float delta) {
         for (int index = brickFragments.size - 1; index >= 0; index--) {
             BrickFragment fragment = brickFragments.get(index);
@@ -575,9 +546,6 @@ public final class BreakoutWorld {
         }
     }
 
-    /**
-     * 更新掉落道具位置，並判斷是否被橫桿吃到。
-     */
     private void updateFallingItems(float delta) {
         for (int index = fallingItems.size - 1; index >= 0; index--) {
             FallingItem item = fallingItems.get(index);
@@ -595,15 +563,17 @@ public final class BreakoutWorld {
         }
     }
 
-    /**
-     * 套用被吃到的道具效果。
-     */
     private void applyItem(ItemType type) {
         switch (type) {
             case EXTRA_RESPAWN -> respawnsRemaining = Math.min(maxRespawns, respawnsRemaining + GameBalanceConfig.EXTRA_RESPAWN_GAIN);
             case BALL_DAMAGE -> {
-                currentBallDamage = Math.min(GameBalanceConfig.MAX_BALL_DAMAGE, currentBallDamage + GameBalanceConfig.BALL_DAMAGE_GAIN);
                 currentBallDamageRemaining = GameBalanceConfig.BALL_DAMAGE_DURATION;
+                for (BallState ball : balls) {
+                    int nextDamage = ball.getVisualStyle() == BallState.VisualStyle.FIRE
+                            ? Math.min(GameBalanceConfig.MAX_BALL_DAMAGE, ball.getDamage() + GameBalanceConfig.BALL_DAMAGE_GAIN)
+                            : Math.min(GameBalanceConfig.MAX_BALL_DAMAGE, 1 + GameBalanceConfig.BALL_DAMAGE_GAIN);
+                    applyFireBall(ball, nextDamage);
+                }
             }
             case PADDLE_SCALE -> {
                 currentPaddleScale = Math.min(GameBalanceConfig.MAX_PADDLE_SCALE, currentPaddleScale + GameBalanceConfig.PADDLE_SCALE_GAIN);
@@ -613,7 +583,119 @@ public final class BreakoutWorld {
                 currentPaddleScale = Math.max(1f, currentPaddleScale - GameBalanceConfig.PADDLE_SCALE_GAIN);
                 updatePaddleWidth();
             }
+            case BALL_SPLIT -> splitPrimaryBall();
+            case BALL_BLAST -> applyBlastBall();
+            case BALL_SPEED -> applySpeedBall();
         }
+    }
+
+    private void splitPrimaryBall() {
+        if (balls.isEmpty()) {
+            return;
+        }
+        BallState source = balls.first();
+        Vector2 baseVelocity = source.getVelocity().isZero(0.001f)
+                ? new Vector2(0f, GameBalanceConfig.BALL_SPEED)
+                : new Vector2(source.getVelocity());
+        int splitCount = Math.max(3, GameBalanceConfig.SPLIT_BALL_COUNT);
+        float spreadStep = 44f / (splitCount - 1f);
+        float speed = GameBalanceConfig.BALL_SPEED;
+        balls.clear();
+        for (int index = 0; index < splitCount; index++) {
+            float angle = -22f + spreadStep * index;
+            BallState splitBall = createDerivedBall(
+                    source.getCenter(),
+                    baseVelocity.cpy().nor().rotateDeg(angle).scl(speed),
+                    1,
+                    GameBalanceConfig.SPLIT_BALL_SCALE,
+                    1f,
+                    BallState.VisualStyle.NORMAL,
+                    NORMAL_BALL_COLOR
+            );
+            balls.add(splitBall);
+        }
+        currentBallDamageRemaining = 0f;
+        ballLaunched = true;
+    }
+
+    private void applyFireBall(BallState ball, int damage) {
+        ball.setExplosive(false);
+        ball.setRadiusScale(1f);
+        ball.setSpeedMultiplier(1f);
+        ball.setVisualStyle(BallState.VisualStyle.FIRE);
+        ball.setColorTint(NORMAL_BALL_COLOR);
+        ball.setDamage(damage);
+        normalizeBallVelocity(ball, GameBalanceConfig.BALL_SPEED);
+    }
+
+    private void applyBlastBall() {
+        currentBallDamageRemaining = 0f;
+        for (BallState ball : balls) {
+            ball.setDamage(1);
+            ball.setRadiusScale(1f);
+            ball.setSpeedMultiplier(1f);
+            ball.setVisualStyle(BallState.VisualStyle.NORMAL);
+            ball.setColorTint(NORMAL_BALL_COLOR);
+            ball.setExplosive(true);
+            normalizeBallVelocity(ball, GameBalanceConfig.BALL_SPEED);
+        }
+    }
+
+    private void applySpeedBall() {
+        currentBallDamageRemaining = 0f;
+        for (BallState ball : balls) {
+            ball.setDamage(1);
+            ball.setExplosive(false);
+            ball.setRadiusScale(GameBalanceConfig.SPEED_BALL_SCALE);
+            ball.setSpeedMultiplier(GameBalanceConfig.SPEED_BALL_MULTIPLIER);
+            ball.setVisualStyle(BallState.VisualStyle.SPEED);
+            ball.setColorTint(SPEED_BALL_COLOR);
+            normalizeBallVelocity(ball, GameBalanceConfig.BALL_SPEED * GameBalanceConfig.SPEED_BALL_MULTIPLIER);
+        }
+    }
+
+    private void applyExplosionDamage(Vector2 impactCenter, BrickBlock directBrick) {
+        Array<BrickBlock> destroyed = new Array<>();
+        for (BrickBlock candidate : bricks) {
+            if (candidate == directBrick || !intersectsCircleRectangle(impactCenter, GameBalanceConfig.BLAST_RADIUS, candidate.getBounds())) {
+                continue;
+            }
+            queueBrickHit(candidate.getMaxHitPoints());
+            boolean destroyedNow = candidate.applyHit(1);
+            score += 1;
+            if (destroyedNow) {
+                destroyed.add(candidate);
+            }
+        }
+        for (BrickBlock brick : destroyed) {
+            spawnBrickFragments(brick);
+            trySpawnItem(brick);
+            bricks.removeValue(brick, true);
+        }
+        if (bricks.isEmpty()) {
+            result = GameResult.VICTORY;
+            ballLaunched = false;
+            victoryPending = true;
+        }
+    }
+
+    private BallState createDerivedBall(
+            Vector2 center,
+            Vector2 velocity,
+            int damage,
+            float radiusScale,
+            float speedMultiplier,
+            BallState.VisualStyle style,
+            Color tint
+    ) {
+        return new BallState(center, velocity, damage, radiusScale, speedMultiplier, style, tint);
+    }
+
+    private void normalizeBallVelocity(BallState ball, float targetSpeed) {
+        if (ball.getVelocity().isZero(0.001f)) {
+            return;
+        }
+        ball.getVelocity().nor().scl(targetSpeed);
     }
 
     private void updateTemporaryModifiers(float delta) {
@@ -622,13 +704,16 @@ public final class BreakoutWorld {
         }
         currentBallDamageRemaining = Math.max(0f, currentBallDamageRemaining - delta);
         if (currentBallDamageRemaining == 0f) {
-            currentBallDamage = 1;
+            for (BallState ball : balls) {
+                ball.setDamage(1);
+                if (ball.getVisualStyle() == BallState.VisualStyle.FIRE) {
+                    ball.setVisualStyle(BallState.VisualStyle.NORMAL);
+                    ball.setColorTint(NORMAL_BALL_COLOR);
+                }
+            }
         }
     }
 
-    /**
-     * 依照倍率重新設定橫桿寬度。
-     */
     private void updatePaddleWidth() {
         float centerX = paddleBounds.x + paddleBounds.width * 0.5f;
         paddleBounds.width = basePaddleWidth * currentPaddleScale;
@@ -636,9 +721,6 @@ public final class BreakoutWorld {
         clampPaddleWithinWalls();
     }
 
-    /**
-     * 判斷圓形白球是否與矩形物件相交。
-     */
     private boolean intersectsCircleRectangle(Vector2 center, float radius, Rectangle rectangle) {
         float closestX = MathUtils.clamp(center.x, rectangle.x, rectangle.x + rectangle.width);
         float closestY = MathUtils.clamp(center.y, rectangle.y, rectangle.y + rectangle.height);
@@ -647,17 +729,10 @@ public final class BreakoutWorld {
         return dx * dx + dy * dy <= radius * radius;
     }
 
-    /**
-     * 處理白球掉出畫面底部後的重生與失敗判定。
-     */
     private void handleBallLoss() {
-        if (ballCenter.y + ballRadius >= 0f) {
-            return;
-        }
         missPending = true;
         respawnsRemaining -= 1;
         ballLaunched = false;
-        ballVelocity.setZero();
         fallingItems.clear();
         resetActiveModifiers();
         if (respawnsRemaining < 0) {
@@ -668,22 +743,30 @@ public final class BreakoutWorld {
             defeatPending = true;
             return;
         }
-        ballCenter.set(layout.createBallAbovePaddle(paddleBounds));
+        resetToSingleAttachedBall();
     }
 
-    /**
-     * 將吃到的攻擊與橫桿加成恢復為初始值。
-     */
     private void resetActiveModifiers() {
-        currentBallDamage = 1;
         currentBallDamageRemaining = 0f;
         currentPaddleScale = 1f;
         updatePaddleWidth();
     }
 
-    /**
-     * 記錄本幀需要播放的碰撞音效事件。
-     */
+    private void resetToSingleAttachedBall() {
+        balls.clear();
+        BallState ball = new BallState(
+                layout.createBallAbovePaddle(paddleBounds),
+                new Vector2(),
+                1,
+                1f,
+                1f,
+                BallState.VisualStyle.NORMAL,
+                NORMAL_BALL_COLOR
+        );
+        ball.setExplosive(false);
+        balls.add(ball);
+    }
+
     private void queueBounce() {
         bouncePending = true;
     }
@@ -692,10 +775,15 @@ public final class BreakoutWorld {
         pendingBrickHitPoints = Math.max(pendingBrickHitPoints, hitPoints);
     }
 
-    /**
-     * 取出並清除碰撞音效事件。
-     */
-    public boolean consumeBounceEvent() { boolean value = bouncePending; bouncePending = false; return value; }
+    private float getBallRadiusValue(BallState ball) {
+        return baseBallRadius * ball.getRadiusScale();
+    }
+
+    public boolean consumeBounceEvent() {
+        boolean value = bouncePending;
+        bouncePending = false;
+        return value;
+    }
 
     public int consumeBrickHitPoints() {
         int value = pendingBrickHitPoints;
@@ -703,110 +791,111 @@ public final class BreakoutWorld {
         return value;
     }
 
-    /**
-     * 取出並清除落球音效事件。
-     */
-    public boolean consumeMissEvent() { boolean value = missPending; missPending = false; return value; }
+    public boolean consumeMissEvent() {
+        boolean value = missPending;
+        missPending = false;
+        return value;
+    }
 
-    /**
-     * 取出並清除吃道具音效事件。
-     */
-    public ItemType consumePickupType() { ItemType value = pendingPickupType; pendingPickupType = null; return value; }
+    public ItemType consumePickupType() {
+        ItemType value = pendingPickupType;
+        pendingPickupType = null;
+        return value;
+    }
 
-    /**
-     * 取出並清除勝利音效事件。
-     */
-    public boolean consumeVictoryEvent() { boolean value = victoryPending; victoryPending = false; return value; }
+    public boolean consumeVictoryEvent() {
+        boolean value = victoryPending;
+        victoryPending = false;
+        return value;
+    }
 
-    /**
-     * 取出並清除失敗音效事件。
-     */
-    public boolean consumeDefeatEvent() { boolean value = defeatPending; defeatPending = false; return value; }
+    public boolean consumeDefeatEvent() {
+        boolean value = defeatPending;
+        defeatPending = false;
+        return value;
+    }
 
-    /**
-     * 取得目前關卡。
-     */
-    public GameLevel getLevel() { return level; }
+    public GameLevel getLevel() {
+        return level;
+    }
 
-    /**
-     * 取得目前所有磚塊。
-     */
-    public Array<BrickBlock> getBricks() { return bricks; }
+    public Array<BrickBlock> getBricks() {
+        return bricks;
+    }
 
-    /**
-     * 取得目前飛散中的磚塊碎片。
-     */
-    public Array<BrickFragment> getBrickFragments() { return brickFragments; }
+    public Array<BrickFragment> getBrickFragments() {
+        return brickFragments;
+    }
 
-    /**
-     * 取得目前仍在掉落中的道具。
-     */
-    public Array<FallingItem> getFallingItems() { return fallingItems; }
+    public Array<FallingItem> getFallingItems() {
+        return fallingItems;
+    }
 
-    /**
-     * 取得橫桿範圍。
-     */
-    public Rectangle getPaddleBounds() { return paddleBounds; }
+    public Rectangle getPaddleBounds() {
+        return paddleBounds;
+    }
 
-    /**
-     * 取得白球中心點位置。
-     */
-    public Vector2 getBallCenter() { return ballCenter; }
+    public Array<BallState> getBalls() {
+        return balls;
+    }
 
-    /**
-     * 取得白球半徑。
-     */
-    public float getBallRadius() { return ballRadius; }
+    public Vector2 getBallCenter() {
+        return balls.isEmpty() ? new Vector2() : balls.first().getCenter();
+    }
 
-    /**
-     * 取得白球目前速度向量。
-     */
-    public Vector2 getBallVelocity() { return ballVelocity; }
+    public float getBallRadius() {
+        return balls.isEmpty() ? baseBallRadius : getBallRadiusValue(balls.first());
+    }
 
-    /**
-     * 取得目前累積分數。
-     */
-    public int getScore() { return score; }
+    public float getBallRadius(BallState ball) {
+        return getBallRadiusValue(ball);
+    }
 
-    /**
-     * 取得目前剩餘可重生的白球數量。
-     */
-    public int getCurrentBallCount() { return result == GameResult.DEFEAT ? 0 : respawnsRemaining; }
+    public Vector2 getBallVelocity() {
+        return balls.isEmpty() ? new Vector2() : balls.first().getVelocity();
+    }
 
-    /**
-     * 取得白球可重生數量上限。
-     */
-    public int getMaxBallCount() { return maxRespawns; }
+    public int getScore() {
+        return score;
+    }
 
-    /**
-     * 取得目前白球攻擊力。
-     */
-    public int getCurrentBallDamage() { return currentBallDamage; }
+    public int getCurrentBallCount() {
+        return result == GameResult.DEFEAT ? 0 : respawnsRemaining;
+    }
 
-    public float getCurrentBallDamageRemaining() { return currentBallDamageRemaining; }
+    public int getMaxBallCount() {
+        return maxRespawns;
+    }
 
-    /**
-     * 取得目前橫桿長度倍率。
-     */
-    public float getCurrentPaddleScale() { return currentPaddleScale; }
+    public int getCurrentBallDamage() {
+        int maxDamage = 1;
+        for (BallState ball : balls) {
+            maxDamage = Math.max(maxDamage, ball.getDamage());
+        }
+        return maxDamage;
+    }
 
-    /**
-     * 取得本局已經過的時間。
-     */
-    public float getElapsedTime() { return elapsedTime; }
+    public float getCurrentBallDamageRemaining() {
+        return currentBallDamageRemaining;
+    }
 
-    /**
-     * 判斷白球是否已經發射。
-     */
-    public boolean isBallLaunched() { return ballLaunched; }
+    public float getCurrentPaddleScale() {
+        return currentPaddleScale;
+    }
 
-    /**
-     * 取得目前遊戲結果狀態。
-     */
-    public GameResult getResult() { return result; }
+    public float getElapsedTime() {
+        return elapsedTime;
+    }
 
-    /**
-     * 判斷遊戲是否已經結束。
-     */
-    public boolean isGameOver() { return result != GameResult.IN_PROGRESS; }
+    public boolean isBallLaunched() {
+        return ballLaunched;
+    }
+
+    public GameResult getResult() {
+        return result;
+    }
+
+    public boolean isGameOver() {
+        return result != GameResult.IN_PROGRESS;
+    }
 }

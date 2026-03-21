@@ -151,6 +151,9 @@ public final class LevelSelectScreen implements Screen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4) && levels.length > 3) {
             selectedIndex = 3;
         }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5) && levels.length > 4) {
+            selectedIndex = 4;
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.showLobbyScreen();
         }
