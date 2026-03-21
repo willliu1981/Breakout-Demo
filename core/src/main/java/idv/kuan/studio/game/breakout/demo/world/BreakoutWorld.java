@@ -931,7 +931,7 @@ public final class BreakoutWorld {
         if (currentFullPaddleRemaining > 0f) {
             currentFullPaddleRemaining = Math.max(0f, currentFullPaddleRemaining - delta);
             if (currentFullPaddleRemaining == 0f) {
-                updatePaddleWidth();
+                restorePaddleAfterFullWidth();
             }
         }
         if (currentBallDamageRemaining <= 0f) {
@@ -957,6 +957,12 @@ public final class BreakoutWorld {
             paddleBounds.width = basePaddleWidth * currentPaddleScale;
         }
         paddleBounds.x = centerX - paddleBounds.width * 0.5f;
+        clampPaddleWithinWalls();
+    }
+
+    private void restorePaddleAfterFullWidth() {
+        paddleBounds.width = basePaddleWidth * currentPaddleScale;
+        paddleBounds.x = (layout.getWorldWidth() - paddleBounds.width) * 0.5f;
         clampPaddleWithinWalls();
     }
 
